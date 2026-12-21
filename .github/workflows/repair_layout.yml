@@ -1,0 +1,62 @@
+name: Repair Repository Layout (One-Shot)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reorganize flattened folders and remove temp artifacts
+        run: |
+          set -e
+          mkdir -p backend frontend supabase docs scripts tests
+
+          move_if_exists() {
+            src="$1"
+            dst="$2"
+            if [ -e "$src" ] && [ ! -e "$dst/$src" ]; then
+              git mv "$src" "$dst/$src"
+              echo "Moved $src -> $dst/$src"
+            fi
+          }
+
+          # Backend
+          for item in analytics collectors models scheduler schemas services __init__.py config.py database.py main.py standalone_server.py; do
+            move_if_exists "$item" backend
+          done
+
+          # Frontend
+          for item in assets css data js pages index.html; do
+            move_if_exists "$item" frontend
+          done
+
+          # Supabase
+          for item in migrations seed.sql; do
+            move_if_exists "$item" supabase
+          done
+
+          # Docs / Scripts / Tests
+          for item in ARCHITECTURE_AND_METHODOLOGY.md ZERO_COST_DEPLOYMENT.md; do
+            move_if_exists "$item" docs
+          done
+          move_if_exists build_seed_from_live.py scripts
+          move_if_exists test_modelscope.py tests
+
+          # Remove leftover caches, binary DB, and duplicate root workflow files
+          git rm -rf --ignore-unmatch __pycache__ modelscope.db frontend/data/raw_*.json \
+            discover_models.yml update_pricing.yml update_benchmarks.yml reconcile_db.yml data_quality_check.yml
+
+          # Remove any stray .db inside frontend/data
+          git rm -f --ignore-unmatch frontend/data/*.db || true
+
+          # Self-delete this one-shot repair workflow
+          git rm -f --ignore-unmatch .github/workflows/repair_layout.yml
+
+          # Commit & push clean layout
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git status --short
+          git commit -m "chore: restore ModelScope directory layout and remove temp artifacts" || echo "Nothing to commit"
+          git push
