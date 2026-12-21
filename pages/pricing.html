@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pricing &amp; Value Explorer — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Pricing &amp; Value Explorer</h1>
+        <p>Live Cloud API token pricing per 1 million tokens from OpenRouter. Local self-hosted open-weight hardware costs are tracked separately under Efficiency.</p>
+      </div>
+      <div class="segmented" id="p-type-filter">
+        <button class="active" data-type="">All</button>
+        <button data-type="open_weight">Open-Weight</button>
+        <button data-type="proprietary">Proprietary</button>
+      </div>
+    </div>
+
+    <div class="grid grid-4 mb-6">
+      <div class="kpi-card"><div class="kpi-label">Priced Models</div><div class="kpi-value" id="p-count">—</div><div class="kpi-meta">Active catalog entries</div></div>
+      <div class="kpi-card"><div class="kpi-label">Free API Models</div><div class="kpi-value text-emerald" id="p-free">—</div><div class="kpi-meta">$0.00 token tier</div></div>
+      <div class="kpi-card"><div class="kpi-label">Median Input $/1M</div><div class="kpi-value text-cyan" id="p-med-in">—</div><div class="kpi-meta">Paid models only</div></div>
+      <div class="kpi-card"><div class="kpi-label">Median Output $/1M</div><div class="kpi-value" id="p-med-out">—</div><div class="kpi-meta">Paid models only</div></div>
+    </div>
+
+    <div class="notice">
+      <span><strong>Value-for-Money Assumptions:</strong> Blended API price uses a transparent <strong>3:1 input:output ratio</strong>: <code>(3 × Input + 1 × Output) / 4</code>. Percentage price changes are only calculated when units and pricing conditions match.</span>
+    </div>
+
+    <div class="chart-card mb-6">
+      <div class="card-title">Input vs Output Price Distribution ($/1M Tokens)</div>
+      <div class="card-sub">Paid text-generation API models (capped at $20/1M for readability)</div>
+      <div class="chart-wrap"><canvas id="price-scatter-chart"></canvas></div>
+      <div class="chart-footer"><span>Source: OpenRouter Public Models API</span><span>Units: USD per 1M tokens</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Model</th><th>Developer</th><th>Type</th>
+          <th class="num">Context</th><th class="num">Input $/1M</th><th class="num">Output $/1M</th>
+          <th class="num">Cached In $/1M</th><th class="num">Blended 3:1</th><th>Effective</th>
+        </tr></thead>
+        <tbody id="price-tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("pricing");
+    let pType = "";
+    let pChart = null;
+
+    async function loadPricing() {
+      const data = await ModelScope.apiGet(`/api/pricing?model_type=${encodeURIComponent(pType)}`);
+      const s = data.summary || {};
+      document.getElementById("p-count").textContent = s.total_priced ?? "—";
+      document.getElementById("p-free").textContent = s.free_models ?? "—";
+      document.getElementById("p-med-in").textContent = ModelScope.formatPrice(s.median_input_per_1m);
+      document.getElementById("p-med-out").textContent = ModelScope.formatPrice(s.median_output_per_1m);
+
+      const items = data.items || [];
+      document.getElementById("price-tbody").innerHTML = items.slice(0, 100).map((m) => `
+        <tr>
+          <td><a href="./model-detail.html?id=${encodeURIComponent(m.id)}" style="font-weight:600">${ModelScope.escapeHtml(m.name)}</a>${m.is_free_tier ? ` <span class="badge badge-emerald">Free</span>` : ""}</td>
+          <td>${ModelScope.escapeHtml(m.developer_slug)}</td>
+          <td><span class="badge ${m.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${m.model_type === "open_weight" ? "Open" : "Prop"}</span></td>
+          <td class="num">${ModelScope.formatContext(m.context_window)}</td>
+          <td class="num">${ModelScope.formatPrice(m.input_price_per_1m)}</td>
+          <td class="num">${ModelScope.formatPrice(m.output_price_per_1m)}</td>
+          <td class="num">${ModelScope.formatPrice(m.cached_input_per_1m)}</td>
+          <td class="num text-cyan" style="font-weight:600">${ModelScope.formatPrice(m.blended_price_per_1m)}</td>
+          <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml(m.effective_date || "N/A")}</td>
+        </tr>`).join("");
+
+      const pts = items.filter((m) => m.input_price_per_1m > 0 && m.input_price_per_1m <= 20 && m.output_price_per_1m > 0 && m.output_price_per_1m <= 60).slice(0, 120);
+      if (window.Chart) {
+        if (pChart) pChart.destroy();
+        pChart = new Chart(document.getElementById("price-scatter-chart"), {
+          type: "scatter",
+          data: {
+            datasets: [
+              { label: "Open-Weight", data: pts.filter((x) => x.model_type === "open_weight").map((x) => ({ x: x.input_price_per_1m, y: x.output_price_per_1m, lbl: x.name })), backgroundColor: "rgba(16,185,129,0.75)", pointRadius: 5 },
+              { label: "Proprietary", data: pts.filter((x) => x.model_type !== "open_weight").map((x) => ({ x: x.input_price_per_1m, y: x.output_price_per_1m, lbl: x.name })), backgroundColor: "rgba(34,211,238,0.75)", pointRadius: 5 },
+            ],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#94a3b8" } }, tooltip: { callbacks: { label: (ctx) => `${ctx.raw.lbl}: In $${ctx.raw.x}/1M, Out $${ctx.raw.y}/1M` } } },
+            scales: {
+              x: { title: { display: true, text: "Input $/1M tokens", color: "#94a3b8" }, ticks: { color: "#94a3b8" } },
+              y: { title: { display: true, text: "Output $/1M tokens", color: "#94a3b8" }, ticks: { color: "#94a3b8" } },
+            },
+          },
+        });
+      }
+    }
+
+    document.querySelectorAll("#p-type-filter button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#p-type-filter button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        pType = btn.dataset.type;
+        loadPricing();
+      });
+    });
+    window.addEventListener("load", () => loadPricing().catch((e) => ModelScope.showToast(e.message, true)));
+  </script>
+</body>
+</html>

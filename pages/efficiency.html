@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Efficiency &amp; Hardware Explorer — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Efficiency &amp; Hardware Explorer</h1>
+        <p>Plan local open-weight deployment requirements separately from hosted Cloud API token pricing. Clearly labeled estimates — no invented throughput or electricity figures.</p>
+      </div>
+    </div>
+
+    <div class="notice notice-amber">
+      <span><strong>Honesty Policy:</strong> Electricity cost is shown as <strong>N/A</strong> unless physically measured on real hardware. VRAM calculations below are engineering estimates (weights + approximate KV cache + runtime overhead).</span>
+    </div>
+
+    <div class="card mb-6">
+      <div class="card-title mb-2">Interactive Local VRAM &amp; GPU Fit Estimator</div>
+      <p class="card-sub">Adjust parameter count, quantization format, and context window to check GPU compatibility (including Kaggle Free 2× T4 32 GB).</p>
+      <div class="grid grid-3 mb-4">
+        <div class="field">
+          <label for="v-params">Total Parameters (Billions)</label>
+          <input class="input" id="v-params" type="number" min="0.5" max="1000" step="0.5" value="32">
+        </div>
+        <div class="field">
+          <label for="v-quant">Quantization Format</label>
+          <select class="select" id="v-quant">
+            <option value="Q4_K_M" selected>Q4_K_M (4-bit recommended)</option>
+            <option value="Q5_K_M">Q5_K_M (5-bit balanced)</option>
+            <option value="Q6_K">Q6_K (6-bit high quality)</option>
+            <option value="Q8_0">Q8_0 (8-bit near lossless)</option>
+            <option value="FP8">FP8 (8-bit float)</option>
+            <option value="FP16">FP16 / BF16 (Full 16-bit)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="v-ctx">Context Window (Tokens)</label>
+          <select class="select" id="v-ctx">
+            <option value="4096">4K tokens</option>
+            <option value="8192" selected>8K tokens</option>
+            <option value="16384">16K tokens</option>
+            <option value="32768">32K tokens</option>
+            <option value="65536">64K tokens</option>
+            <option value="131072">128K tokens</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-4 mb-4">
+        <div class="kpi-card"><div class="kpi-label">Estimated Total VRAM</div><div class="kpi-value text-cyan" id="est-total">—</div><div class="kpi-meta">Weights + KV + overhead</div></div>
+        <div class="kpi-card"><div class="kpi-label">Model Weights</div><div class="kpi-value" id="est-weights">—</div><div class="kpi-meta" id="est-kv">KV cache: —</div></div>
+        <div class="kpi-card"><div class="kpi-label">Est. Download Size</div><div class="kpi-value" id="est-dl">—</div><div class="kpi-meta">Approximate file size</div></div>
+        <div class="kpi-card"><div class="kpi-label">Electricity Cost</div><div class="kpi-value text-muted">N/A</div><div class="kpi-meta">Not physically measured</div></div>
+      </div>
+
+      <div class="card-title text-sm mb-2">GPU Compatibility Check</div>
+      <div class="grid grid-3" id="gpu-fit-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title mb-2">Open-Weight Models with Known Parameter Counts</div>
+      <p class="card-sub">Quick-load real tracked models into the estimator above.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model</th><th>Developer</th><th class="num">Params</th><th>GGUF</th><th class="num">Est. Q4 VRAM (8K)</th><th>Action</th></tr></thead>
+          <tbody id="ow-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("efficiency");
+    const BPP = { FP16: 2.0, BF16: 2.0, FP8: 1.0, Q8_0: 1.08, Q6_K: 0.82, Q5_K_M: 0.7, Q4_K_M: 0.58 };
+    const GPUS = [
+      { name: "8 GB GPU (RTX 4060)", vram: 8 },
+      { name: "16 GB GPU (T4 / RTX 4060 Ti)", vram: 16 },
+      { name: "24 GB GPU (RTX 3090 / 4090)", vram: 24 },
+      { name: "2× T4 32 GB (Kaggle Free)", vram: 32 },
+      { name: "48 GB GPU (A6000 / L40S)", vram: 48 },
+      { name: "80 GB GPU (A100 / H100)", vram: 80 },
+    ];
+
+    function calcLocal(paramsB, quant, ctx) {
+      const weights = paramsB * (BPP[quant] || 0.58);
+      const kvFactor = Math.max(0.08, Math.pow(paramsB / 7.0, 0.55));
+      const kv = (ctx / 4096.0) * 0.48 * kvFactor;
+      const overhead = 1.2;
+      const total = weights + kv + overhead;
+      return { weights, kv, overhead, total, dl: weights * 1.03 };
+    }
+
+    function updateEstimate() {
+      const paramsB = Math.max(0.1, Number(document.getElementById("v-params").value || 32));
+      const quant = document.getElementById("v-quant").value;
+      const ctx = Number(document.getElementById("v-ctx").value || 8192);
+      const e = calcLocal(paramsB, quant, ctx);
+      document.getElementById("est-total").textContent = `${e.total.toFixed(1)} GB`;
+      document.getElementById("est-weights").textContent = `${e.weights.toFixed(1)} GB`;
+      document.getElementById("est-kv").textContent = `KV cache: ${e.kv.toFixed(1)} GB | Overhead: ${e.overhead.toFixed(1)} GB`;
+      document.getElementById("est-dl").textContent = `${e.dl.toFixed(1)} GB`;
+
+      document.getElementById("gpu-fit-grid").innerHTML = GPUS.map((g) => {
+        const fits = e.total <= g.vram;
+        const pct = Math.min(100, (e.total / g.vram) * 100);
+        return `<div class="kpi-card" style="border-color:${fits ? "rgba(16,185,129,0.4)" : "var(--border-hairline)"}">
+          <div class="flex-between mb-2"><strong class="text-sm">${g.name}</strong><span class="badge ${fits ? "badge-emerald" : "badge-red"}">${fits ? "FITS" : "EXCEEDS"}</span></div>
+          <div class="progress-track"><div class="progress-bar" style="width:${pct}%;background:${fits ? "var(--accent-emerald)" : "var(--accent-red)"}"></div></div>
+          <div class="text-xs text-muted mt-2 tabular">${e.total.toFixed(1)} / ${g.vram} GB (${fits ? (g.vram - e.total).toFixed(1) + " GB free" : (e.total - g.vram).toFixed(1) + " GB short"})</div>
+        </div>`;
+      }).join("");
+    }
+
+    async function loadOpenWeightTable() {
+      const res = await ModelScope.apiGet("/api/models?model_type=open_weight&page_size=100&sort=popular");
+      const withParams = (res.items || []).filter((m) => m.total_params_b && m.total_params_b > 0).slice(0, 20);
+      document.getElementById("ow-tbody").innerHTML = withParams.map((m) => {
+        const e = calcLocal(m.total_params_b, "Q4_K_M", 8192);
+        return `<tr>
+          <td><a href="./model-detail.html?id=${encodeURIComponent(m.id)}" style="font-weight:600">${ModelScope.escapeHtml(m.name)}</a></td>
+          <td>${ModelScope.escapeHtml(m.developer_slug)}</td>
+          <td class="num">${m.total_params_b}B</td>
+          <td>${m.gguf_available ? `<span class="badge badge-cyan">GGUF</span>` : `<span class="text-muted">—</span>`}</td>
+          <td class="num text-cyan">~${e.total.toFixed(1)} GB</td>
+          <td><button class="btn btn-sm load-p" data-p="${m.total_params_b}">Estimate</button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="6" class="text-muted">No parameterized models found.</td></tr>`;
+
+      document.querySelectorAll(".load-p").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.getElementById("v-params").value = b.dataset.p;
+          updateEstimate();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+    }
+
+    ["v-params", "v-quant", "v-ctx"].forEach((id) => document.getElementById(id).addEventListener("input", updateEstimate));
+    updateEstimate();
+    loadOpenWeightTable().catch(() => {});
+  </script>
+</body>
+</html>

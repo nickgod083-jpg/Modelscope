@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="ModelScope"><span>ModelScope</span></a>
+      <h2 style="font-size:1.75rem">Understand. Compare. Discover the Intelligence Behind AI.</h2>
+      <p class="text-secondary text-sm">Access your saved models, personal watchlists, and multi-model comparisons for free — protected with hashed credentials &amp; Row-Level Security.</p>
+      <div class="flex" style="flex-direction:column;gap:8px">
+        <span class="badge badge-emerald" style="width:fit-content">✓ 100% Free Forever (₹0)</span>
+        <span class="badge badge-cyan" style="width:fit-content">✓ Private Watchlists &amp; Comparisons</span>
+        <span class="badge badge-indigo" style="width:fit-content">✓ Zero Plaintext Password Storage</span>
+      </div>
+    </div>
+
+    <div class="auth-form">
+      <h1 style="font-size:1.6rem">Welcome back</h1>
+      <p class="text-secondary text-sm mb-4">Sign in to your ModelScope account.</p>
+
+      <div id="login-alert" class="notice notice-red" style="display:none"></div>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="l-email">Email Address</label>
+          <input class="input" id="l-email" type="email" required placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="l-pass">Password</label>
+          <input class="input" id="l-pass" type="password" required placeholder="••••••••">
+        </div>
+        <div class="flex-between mb-4 text-xs">
+          <label class="flex gap-2" style="align-items:center;cursor:pointer"><input type="checkbox" checked> Remember session</label>
+          <a href="#" id="forgot-link" class="text-cyan">Forgot password?</a>
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%">Sign In</button>
+      </form>
+
+      <form id="reset-form" style="display:none">
+        <div class="field">
+          <label for="new-pass">Set New Password (min 8 characters)</label>
+          <input class="input" id="new-pass" type="password" required minlength="8" placeholder="New strong password">
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%">Update Password</button>
+      </form>
+
+      <div class="mt-4 text-sm text-secondary" style="text-align:center">
+        Don't have an account? <a href="./register.html" class="text-cyan" style="font-weight:600">Create free account</a><br>
+        <a href="../index.html" class="text-xs text-muted" style="display:inline-block;margin-top:8px">Continue browsing as Guest →</a>
+      </div>
+
+      <div class="notice mt-4" style="font-size:0.75rem;margin-bottom:0">
+        <span>Secured with PBKDF2-HMAC-SHA256 locally and <strong>Supabase Auth</strong> in production.</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.applyTheme(localStorage.getItem("modelscope_theme") || "dark");
+    const alertBox = document.getElementById("login-alert");
+    const isRecovery = window.location.hash.includes("type=recovery");
+
+    if (isRecovery) {
+      document.getElementById("login-form").style.display = "none";
+      document.getElementById("reset-form").style.display = "block";
+    }
+
+    ModelScope.ready().catch(() => {});
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.style.display = "none";
+      try {
+        const res = await ModelScope.apiPost("/api/auth/login", {
+          email: document.getElementById("l-email").value.trim(),
+          password: document.getElementById("l-pass").value,
+        });
+        ModelScope.setSession(res.user, res.token);
+        window.location.href = res.user.role === "admin" ? "./admin.html" : "./account.html";
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = "flex";
+      }
+    });
+
+    document.getElementById("reset-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.style.display = "none";
+      try {
+        const res = await ModelScope.apiPost("/api/auth/reset-password", {
+          new_password: document.getElementById("new-pass").value,
+        });
+        ModelScope.showToast(res.message || "Password updated!");
+        document.getElementById("reset-form").style.display = "none";
+        document.getElementById("login-form").style.display = "block";
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = "flex";
+      }
+    });
+
+    document.getElementById("forgot-link").addEventListener("click", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("l-email").value.trim() || prompt("Enter your account email:");
+      if (!email) return;
+      try {
+        const res = await ModelScope.apiPost("/api/auth/forgot-password", { email });
+        ModelScope.showToast(res.message);
+      } catch (err) {
+        ModelScope.showToast(err.message, true);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benchmark Explorer — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Benchmark Explorer &amp; Leaderboards</h1>
+        <p>Strict separation of benchmark splits, evaluation methodologies, and provenance (Independent Verified vs Community). Missing scores are never coerced to 0.</p>
+      </div>
+    </div>
+
+    <div class="flex gap-2 flex-wrap mb-4" id="bench-pills"></div>
+
+    <div class="card mb-4" id="bench-meta-card">
+      <div class="card-title">Methodology &amp; Provenance Notes</div>
+      <p class="card-sub" id="bench-meta-text" style="margin-bottom:0">Select a benchmark above.</p>
+    </div>
+
+    <div class="filter-bar">
+      <input class="input" id="b-q" type="search" placeholder="Search model or org...">
+      <select class="select" id="b-prov">
+        <option value="">All Provenance</option>
+        <option value="independent">Independent (Checked)</option>
+        <option value="community">Community / Unchecked</option>
+      </select>
+      <select class="select" id="b-type">
+        <option value="">All Model Types</option>
+        <option value="open_weight">Open-Weight</option>
+        <option value="proprietary">Proprietary</option>
+      </select>
+    </div>
+
+    <div class="chart-card mb-6">
+      <div class="card-title" id="b-chart-title">Top Leaderboard Submissions</div>
+      <div class="card-sub">Cyan = Independently Verified • Indigo = Community Submitted</div>
+      <div class="chart-wrap"><canvas id="bench-chart"></canvas></div>
+      <div id="bench-chart-footer"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Model</th><th>Organization</th><th>Type</th>
+          <th>Score (%)</th><th>Provenance</th><th>Eval Date</th><th>Agent Harness</th><th>Source</th>
+        </tr></thead>
+        <tbody id="bench-tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("benchmarks");
+    let activeBench = "swe-bench-verified";
+    let bChart = null;
+
+    async function loadPills() {
+      const res = await ModelScope.apiGet("/api/benchmarks");
+      const wrap = document.getElementById("bench-pills");
+      wrap.innerHTML = (res.items || []).map((b) =>
+        `<button class="btn btn-sm ${b.id === activeBench ? "btn-primary" : ""}" data-bid="${ModelScope.escapeHtml(b.id)}">${ModelScope.escapeHtml(b.name)} (${b.result_count})</button>`
+      ).join("");
+      wrap.querySelectorAll("[data-bid]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeBench = btn.dataset.bid;
+          wrap.querySelectorAll("button").forEach((x) => x.classList.remove("btn-primary"));
+          btn.classList.add("btn-primary");
+          loadBoard();
+        });
+      });
+    }
+
+    async function loadBoard() {
+      const qs = new URLSearchParams({
+        benchmark: activeBench,
+        provenance: document.getElementById("b-prov").value,
+        model_type: document.getElementById("b-type").value,
+        q: document.getElementById("b-q").value.trim(),
+        limit: "100",
+      });
+      const data = await ModelScope.apiGet(`/api/leaderboards?${qs}`);
+      const b = data.benchmark;
+      if (b) {
+        document.getElementById("bench-meta-text").textContent = `${b.name} — Version: ${b.version} | Provider: ${b.evaluation_provider} | Methodology: ${b.methodology}`;
+        document.getElementById("b-chart-title").textContent = `${b.name} — Top Submissions`;
+        document.getElementById("bench-chart-footer").innerHTML = ModelScope.renderChartFooter(b.evaluation_provider, b.unit || "%", (data.results[0]?.evaluation_date || "N/A"));
+      }
+
+      const items = data.results || [];
+      document.getElementById("bench-tbody").innerHTML = items.map((r) => `
+        <tr>
+          <td class="tabular text-muted">${r.rank ?? "—"}</td>
+          <td style="font-weight:600">${ModelScope.escapeHtml(r.model_name_raw)}</td>
+          <td>${ModelScope.escapeHtml(r.model_org || "N/A")}</td>
+          <td><span class="badge ${r.is_open_weight ? "badge-emerald" : "badge-indigo"}">${r.is_open_weight ? "Open" : "Prop"}</span></td>
+          <td>${r.score != null ? `<div class="score-bar"><div class="score-track"><div class="score-fill" style="width:${Math.min(100, r.score)}%"></div></div><strong class="tabular">${r.score.toFixed(1)}%</strong></div>` : `<span class="badge-na">N/A</span>`}</td>
+          <td><span class="badge ${r.provenance === "independent" ? "badge-cyan" : "badge-amber"}">${ModelScope.escapeHtml(r.provenance)}</span></td>
+          <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml(r.evaluation_date || "N/A")}</td>
+          <td class="text-xs text-muted">${ModelScope.escapeHtml(r.agent_harness || "—")}</td>
+          <td>${r.source_url ? `<a href="${ModelScope.escapeHtml(r.source_url)}" target="_blank" rel="noopener" class="text-cyan text-xs">Link ↗</a>` : "—"}</td>
+        </tr>`).join("") || `<tr><td colspan="9" class="text-muted">No benchmark results match the selected filters.</td></tr>`;
+
+      const top = items.filter((x) => x.score != null).slice(0, 12);
+      if (window.Chart) {
+        if (bChart) bChart.destroy();
+        bChart = new Chart(document.getElementById("bench-chart"), {
+          type: "bar",
+          data: {
+            labels: top.map((t) => t.model_name_raw.slice(0, 24)),
+            datasets: [{ label: "Score (%)", data: top.map((t) => t.score), backgroundColor: top.map((t) => t.provenance === "independent" ? "#22d3ee" : "#818cf8"), borderRadius: 4 }],
+          },
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
+        });
+      }
+    }
+
+    ["b-q", "b-prov", "b-type"].forEach((id) => document.getElementById(id).addEventListener(id === "b-q" ? "input" : "change", loadBoard));
+    window.addEventListener("load", async () => { await loadPills(); await loadBoard(); });
+  </script>
+</body>
+</html>

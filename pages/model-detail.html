@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Model Detail — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container" id="detail-root">
+    <div class="page-header"><h1>Loading model details...</h1></div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("models");
+    const modelId = new URLSearchParams(window.location.search).get("id");
+
+    async function loadDetail() {
+      const root = document.getElementById("detail-root");
+      if (!modelId) {
+        root.innerHTML = `<div class="page-header"><h1>No model specified</h1></div><a class="btn btn-primary" href="./models.html">Browse Directory</a>`;
+        return;
+      }
+      const m = await ModelScope.apiGet(`/api/models/${encodeURIComponent(modelId)}`);
+      if (!m) {
+        root.innerHTML = `<div class="page-header"><h1>Model not found</h1></div><a class="btn btn-primary" href="./models.html">Browse Directory</a>`;
+        return;
+      }
+      document.title = `${m.name} — ModelScope`;
+      const benchRows = (m.benchmark_results || []);
+      const vram = m.vram_estimates;
+
+      root.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div class="text-xs text-muted mb-2"><a href="./models.html">Models</a> / ${ModelScope.escapeHtml(m.developer_slug)} / ${ModelScope.escapeHtml(m.name)}</div>
+            <h1>${ModelScope.escapeHtml(m.name)}</h1>
+            <div class="flex gap-2 flex-wrap mt-2">
+              <span class="mono text-xs text-secondary">${ModelScope.escapeHtml(m.id)}</span>
+              <span class="badge ${m.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${m.model_type === "open_weight" ? "Open-Weight" : "Proprietary"}</span>
+              <span class="badge">${ModelScope.escapeHtml(m.license_name || "N/A")}</span>
+              ${m.gguf_available ? `<span class="badge badge-cyan">GGUF</span>` : ""}
+              ${m.is_free_tier ? `<span class="badge badge-emerald">Free API Tier</span>` : ""}
+            </div>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button class="btn btn-sm" id="btn-cmp-add">+ Add to Compare</button>
+            <button class="btn btn-sm" id="btn-save-model">Save Model</button>
+            <button class="btn btn-primary btn-sm" id="btn-watch-model">★ Watchlist</button>
+            ${m.official_url ? `<a class="btn btn-ghost btn-sm" href="${ModelScope.escapeHtml(m.official_url)}" target="_blank" rel="noopener">Source ↗</a>` : ""}
+          </div>
+        </div>
+
+        <div class="grid grid-6 mb-6">
+          <div class="kpi-card"><div class="kpi-label">Context Window</div><div class="kpi-value">${ModelScope.formatContext(m.context_window)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Parameters</div><div class="kpi-value">${m.total_params_b ? m.total_params_b + "B" : "N/A"}</div><div class="kpi-meta">${m.active_params_b ? m.active_params_b + "B active" : "Active N/A"}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Input / 1M</div><div class="kpi-value text-cyan">${ModelScope.formatPrice(m.input_price_per_1m)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Output / 1M</div><div class="kpi-value">${ModelScope.formatPrice(m.output_price_per_1m)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Blended (3:1)</div><div class="kpi-value">${ModelScope.formatPrice(m.blended_price_per_1m)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Released</div><div class="kpi-value" style="font-size:1.25rem">${ModelScope.escapeHtml(m.release_date || "N/A")}</div></div>
+        </div>
+
+        ${m.description ? `<div class="card mb-6"><div class="card-title">Overview</div><p class="text-secondary" style="margin:6px 0 0">${ModelScope.escapeHtml(m.description)}</p></div>` : ""}
+
+        <div class="grid grid-2 mb-6">
+          <div class="card">
+            <div class="card-title mb-4">Technical Specifications &amp; Licensing</div>
+            <div class="table-wrap"><table><tbody>
+              <tr><td class="text-secondary">Architecture</td><td>${ModelScope.escapeHtml(m.architecture || "N/A")}</td></tr>
+              <tr><td class="text-secondary">Tokenizer</td><td>${ModelScope.escapeHtml(m.tokenizer || "N/A")}</td></tr>
+              <tr><td class="text-secondary">Max Output Tokens</td><td class="tabular">${m.max_output_tokens ? m.max_output_tokens.toLocaleString() : "N/A"}</td></tr>
+              <tr><td class="text-secondary">Input Modalities</td><td>${ModelScope.escapeHtml((m.input_modalities || ["text"]).join(", "))}</td></tr>
+              <tr><td class="text-secondary">Output Modalities</td><td>${ModelScope.escapeHtml((m.output_modalities || ["text"]).join(", "))}</td></tr>
+              <tr><td class="text-secondary">Tool Calling</td><td>${m.tool_calling === true ? "Supported" : m.tool_calling === false ? "No" : "N/A"}</td></tr>
+              <tr><td class="text-secondary">Structured Output</td><td>${m.structured_output === true ? "Supported" : m.structured_output === false ? "No" : "N/A"}</td></tr>
+              <tr><td class="text-secondary">Reasoning Mode</td><td>${m.reasoning_mode === true ? "Yes" : "No / N/A"}</td></tr>
+              <tr><td class="text-secondary">Weights Downloadable</td><td>${m.weights_available ? "Yes (Open-Weight)" : "No (Cloud API)"}</td></tr>
+              <tr><td class="text-secondary">Hugging Face Repo</td><td class="mono text-xs">${m.hugging_face_id ? `<a href="https://huggingface.co/${encodeURIComponent(m.hugging_face_id)}" target="_blank" rel="noopener" class="text-cyan">${ModelScope.escapeHtml(m.hugging_face_id)}</a>` : "N/A"}</td></tr>
+            </tbody></table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title mb-2">Verified Public Benchmark Results</div>
+            <p class="card-sub">Missing evaluations remain N/A and are never defaulted to 0.</p>
+            ${benchRows.length ? `<div class="table-wrap"><table><thead><tr><th>Benchmark</th><th class="num">Score</th><th>Provenance</th><th>Date</th></tr></thead><tbody>
+              ${benchRows.map((b) => `<tr>
+                <td><strong>${ModelScope.escapeHtml(b.benchmark_name)}</strong><div class="text-xs text-muted">${ModelScope.escapeHtml(b.agent_harness || "")}</div></td>
+                <td class="num text-cyan" style="font-weight:700">${ModelScope.formatScore(b.score)}</td>
+                <td><span class="badge ${b.provenance === "independent" ? "badge-emerald" : "badge-amber"}">${ModelScope.escapeHtml(b.provenance)}</span></td>
+                <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml(b.evaluation_date || "N/A")}</td>
+              </tr>`).join("")}
+            </tbody></table></div>` : `<div class="notice">No confidently matched SWE-bench entries linked to this exact model variant yet (displayed as <strong>N/A</strong>).</div>`}
+          </div>
+        </div>
+
+        ${vram ? `<div class="card">
+          <div class="card-title mb-2">Local Hardware VRAM Estimates (8K Context)</div>
+          <p class="card-sub">Clearly labeled estimates based on ${m.total_params_b}B total parameters. Electricity cost is N/A (not physically measured).</p>
+          <div class="grid grid-3">
+            ${["FP16", "Q8_0", "Q4_K_M"].map((q) => {
+              const e = vram[q];
+              return `<div class="kpi-card"><div class="kpi-label">${q} Quantization</div><div class="kpi-value text-cyan">${e.estimated_vram_gb} GB</div><div class="kpi-meta">Weights: ${e.weights_gb} GB | Download: ~${e.estimated_download_gb} GB</div></div>`;
+            }).join("")}
+          </div>
+        </div>` : ""}`;
+
+      document.getElementById("btn-cmp-add").addEventListener("click", () => {
+        ModelScope.toggleCompare(m.id);
+        ModelScope.showToast("Updated comparison selection.");
+      });
+      document.getElementById("btn-save-model").addEventListener("click", async () => {
+        if (!ModelScope.getUser()) return ModelScope.showToast("Sign in to save models.", true);
+        try { await ModelScope.apiPost("/api/user/saved-models", { model_id: m.id, is_favourite: true }); ModelScope.showToast("Saved to your workspace!"); }
+        catch (e) { ModelScope.showToast(e.message, true); }
+      });
+      document.getElementById("btn-watch-model").addEventListener("click", async () => {
+        if (!ModelScope.getUser()) return ModelScope.showToast("Sign in to watch models.", true);
+        try { await ModelScope.apiPost("/api/user/watchlist", { model_id: m.id, add: true }); ModelScope.showToast("Added to watchlist!"); }
+        catch (e) { ModelScope.showToast(e.message, true); }
+      });
+    }
+
+    loadDetail().catch((e) => ModelScope.showToast(e.message, true));
+  </script>
+</body>
+</html>

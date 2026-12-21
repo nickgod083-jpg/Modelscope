@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Console — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container" id="admin-root">
+    <div class="page-header"><h1>Admin Operations Console</h1></div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("admin");
+
+    async function loadAdmin() {
+      const root = document.getElementById("admin-root");
+      await ModelScope.ready();
+      ModelScope.renderShell("admin");
+      const user = ModelScope.getUser();
+      if (!user || user.role !== "admin") {
+        root.innerHTML = `<div class="page-header"><div><h1>Protected Admin Console</h1><p>This page is restricted to authorized administrators.</p></div><span class="badge badge-amber">Role Protected</span></div>
+          <div class="notice notice-red">Ordinary visitors and standard accounts cannot modify model records or trigger collectors.</div>
+          <a class="btn btn-primary" href="./login.html">Sign In as Administrator</a>`;
+        return;
+      }
+
+      const data = await ModelScope.apiGet("/api/admin/overview");
+      const k = data.kpis;
+      const quota = data.quota;
+
+      root.innerHTML = `
+        <div class="page-header">
+          <div>
+            <h1>Admin Operations &amp; Data Quality Console</h1>
+            <p>Registry governance, collector telemetry, update history, and strict ₹0 free-tier guardrails.</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <span class="badge badge-amber">Admin Mode — Role Protected</span>
+            <button class="btn btn-primary btn-sm" id="btn-run-qc">Run Quality Check</button>
+          </div>
+        </div>
+
+        <div class="grid grid-6 mb-6">
+          <div class="kpi-card"><div class="kpi-label">Total Models</div><div class="kpi-value">${k.total_models}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Pending Review</div><div class="kpi-value text-amber">${k.pending_reviews}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Active Sources</div><div class="kpi-value text-emerald">${k.active_sources}/${k.total_sources}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Failed Runs</div><div class="kpi-value">${k.failed_runs}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Quality Score</div><div class="kpi-value text-cyan">${k.data_quality_score}%</div></div>
+          <div class="kpi-card"><div class="kpi-label">Quota Status</div><div class="kpi-value text-emerald" style="font-size:1.2rem">${quota.overall_status.toUpperCase()}</div></div>
+        </div>
+
+        <div class="grid grid-2 mb-6">
+          <div class="card">
+            <div class="card-title mb-4">Data Sources &amp; Collector Health</div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Source</th><th>Status</th><th class="num">Records</th><th>Last Run</th></tr></thead>
+              <tbody>${data.sources.map((s) => `<tr>
+                <td><strong>${ModelScope.escapeHtml(s.name)}</strong><div class="text-xs text-muted">${ModelScope.escapeHtml(s.rate_limit_note || "")}</div></td>
+                <td><span class="badge ${s.status === "healthy" ? "badge-emerald" : "badge-amber"}">${ModelScope.escapeHtml(s.status)}</span></td>
+                <td class="num">${s.records_fetched}</td>
+                <td class="text-xs tabular text-secondary">${ModelScope.escapeHtml((s.last_checked_at || "N/A").slice(0, 10))}</td>
+              </tr>`).join("")}</tbody></table></div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between mb-4"><div class="card-title">Free-Tier Safety Monitor (₹0)</div><span class="badge badge-emerald">Safe-stop @ ${quota.safe_stop_threshold_pct}%</span></div>
+            ${quota.metrics.map((m) => `
+              <div class="progress-row">
+                <div class="progress-head"><span><strong>${ModelScope.escapeHtml(m.name)}</strong></span><span class="tabular text-secondary">${m.used} / ${m.limit} ${ModelScope.escapeHtml(m.unit)} (${m.pct_used}%)</span></div>
+                <div class="progress-track"><div class="progress-bar" style="width:${Math.min(100, m.pct_used)}%;background:${m.status === "safe" ? "var(--accent-emerald)" : m.status === "warning" ? "var(--accent-amber)" : "var(--accent-red)"}"></div></div>
+                <div class="text-xs text-muted mt-2">${ModelScope.escapeHtml(m.note)}</div>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title mb-4">Data Quality Checks</div>
+            <div class="table-wrap"><table><thead><tr><th>Check</th><th class="num">Count</th><th>Severity</th></tr></thead><tbody>
+              ${data.quality_issues.map((q) => `<tr><td>${ModelScope.escapeHtml(q.issue)}</td><td class="num">${q.count}</td><td><span class="badge">${ModelScope.escapeHtml(q.severity)}</span></td></tr>`).join("")}
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-title mb-4">Recent Update History</div>
+            <div class="table-wrap"><table><thead><tr><th>Job</th><th>Status</th><th class="num">Added</th><th class="num">Bench</th><th>Time</th></tr></thead><tbody>
+              ${data.update_history.map((u) => `<tr><td>${ModelScope.escapeHtml(u.job_name)}</td><td><span class="badge ${u.status === "success" ? "badge-emerald" : "badge-red"}">${ModelScope.escapeHtml(u.status)}</span></td><td class="num">${u.models_added}</td><td class="num">${u.benchmarks_added}</td><td class="text-xs tabular text-muted">${ModelScope.escapeHtml((u.started_at || "").slice(0, 16))}</td></tr>`).join("")}
+            </tbody></table></div>
+          </div>
+        </div>
+        ${(data.pending_models || []).length ? `<div class="card mt-6">
+          <div class="card-title mb-4">Pending Model Review Queue</div>
+          <div class="table-wrap"><table><thead><tr><th>Model</th><th>Developer</th><th>Type</th><th>Actions</th></tr></thead><tbody>
+            ${data.pending_models.map((pm) => `<tr>
+              <td><strong>${ModelScope.escapeHtml(pm.name)}</strong><div class="mono text-xs text-muted">${ModelScope.escapeHtml(pm.id)}</div></td>
+              <td>${ModelScope.escapeHtml(pm.developer_slug)}</td>
+              <td><span class="badge">${ModelScope.escapeHtml(pm.model_type)}</span></td>
+              <td class="flex gap-2">
+                <button class="btn btn-primary btn-sm rev-btn" data-id="${ModelScope.escapeHtml(pm.id)}" data-status="approved">Approve</button>
+                <button class="btn btn-danger btn-sm rev-btn" data-id="${ModelScope.escapeHtml(pm.id)}" data-status="rejected">Reject</button>
+              </td>
+            </tr>`).join("")}
+          </tbody></table></div>
+        </div>` : ""}`;
+
+      root.querySelectorAll(".rev-btn").forEach((btn) => btn.addEventListener("click", async () => {
+        try {
+          await ModelScope.apiPost("/api/admin/review", { model_id: btn.dataset.id, status: btn.dataset.status });
+          ModelScope.showToast(`Model marked ${btn.dataset.status}.`);
+          loadAdmin();
+        } catch (e) { ModelScope.showToast(e.message, true); }
+      }));
+
+      document.getElementById("btn-run-qc").addEventListener("click", async () => {
+        try {
+          const res = await ModelScope.apiPost("/api/admin/trigger", { job_name: "data_quality_check" });
+          ModelScope.showToast(res.message || `Quality check complete: ${res.quality_score}%`);
+          loadAdmin();
+        } catch (e) { ModelScope.showToast(e.message, true); }
+      });
+    }
+
+    loadAdmin().catch((e) => ModelScope.showToast(e.message, true));
+  </script>
+</body>
+</html>

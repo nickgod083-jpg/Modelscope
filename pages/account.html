@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Workspace — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container" id="workspace-root">
+    <div class="page-header"><h1>My Workspace</h1></div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("account");
+
+    async function loadWorkspace() {
+      const root = document.getElementById("workspace-root");
+      await ModelScope.ready();
+      ModelScope.renderShell("account");
+      const user = ModelScope.getUser();
+      if (!user) {
+        root.innerHTML = `<div class="page-header"><div><h1>My Workspace</h1><p>Sign in to manage your saved models, comparisons, and price-drop watchlists.</p></div></div>
+          <div class="card" style="max-width:520px"><p class="text-secondary">Your account is always free (₹0) and protected with private Row-Level Security.</p>
+          <div class="flex gap-2"><a class="btn btn-primary" href="./login.html">Sign In</a><a class="btn" href="./register.html">Create Free Account</a></div></div>`;
+        return;
+      }
+
+      const data = await ModelScope.apiGet("/api/user/workspace");
+      const c = data.counts;
+
+      root.innerHTML = `
+        <div class="page-header">
+          <div>
+            <h1>My Workspace — ${ModelScope.escapeHtml(user.display_name || user.email)}</h1>
+            <p>Private personal dashboard. Only you can access your saved models, comparisons, and alerts.</p>
+          </div>
+          <span class="badge badge-emerald">🔒 Owner-Only Isolation (RLS)</span>
+        </div>
+
+        <div class="grid grid-4 mb-6">
+          <div class="kpi-card"><div class="kpi-label">Saved Models</div><div class="kpi-value">${c.saved_models}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Favourites</div><div class="kpi-value text-cyan">${c.favourites}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Saved Comparisons</div><div class="kpi-value">${c.saved_comparisons}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Watchlist Alerts</div><div class="kpi-value text-emerald">${c.watchlists}</div><div class="kpi-meta">${c.unread_notifications} unread</div></div>
+        </div>
+
+        <div class="grid grid-2 mb-6">
+          <div class="card">
+            <div class="flex-between mb-4"><div class="card-title">Watchlist &amp; Notifications</div><button class="btn btn-ghost btn-sm" id="mark-read-btn">Mark all read</button></div>
+            ${data.notifications.length ? data.notifications.map((n) => `
+              <div style="padding:10px 0;border-bottom:1px solid var(--border-hairline)">
+                <div class="flex-between"><strong class="text-sm">${n.is_read ? "" : '<span class="dot"></span> '}${ModelScope.escapeHtml(n.title)}</strong><span class="text-xs text-muted">${ModelScope.escapeHtml((n.created_at || "").slice(0, 10))}</span></div>
+                <div class="text-xs text-secondary">${ModelScope.escapeHtml(n.message)}</div>
+              </div>`).join("") : `<p class="text-sm text-muted">No alerts yet. Star any model to watch for price changes.</p>`}
+          </div>
+
+          <div class="card">
+            <div class="card-title mb-4">Saved Comparisons</div>
+            ${data.saved_comparisons.length ? data.saved_comparisons.map((sc) => `
+              <div class="flex-between" style="padding:10px 0;border-bottom:1px solid var(--border-hairline)">
+                <div>
+                  <div style="font-weight:600">${ModelScope.escapeHtml(sc.title)}</div>
+                  <div class="text-xs text-muted">${ModelScope.escapeHtml(sc.model_ids.join(" · "))}</div>
+                </div>
+                <div class="flex gap-2">
+                  <a class="btn btn-primary btn-sm" href="./compare.html?ids=${encodeURIComponent(sc.model_ids.join(","))}">Open</a>
+                  <button class="btn btn-danger btn-sm del-cmp" data-id="${ModelScope.escapeHtml(sc.id)}">×</button>
+                </div>
+              </div>`).join("") : `<p class="text-sm text-muted">No saved comparisons yet. Build one in the <a href="./compare.html" class="text-cyan">Comparison Matrix</a>.</p>`}
+          </div>
+        </div>
+
+        <div class="grid grid-2 mb-6">
+          <div class="card">
+            <div class="card-title mb-4">Saved &amp; Favourite Models</div>
+            ${data.saved_models.length ? `<div class="table-wrap"><table>
+              <thead><tr><th>Model</th><th>Type</th><th class="num">Context</th><th class="num">Input $/1M</th><th>Action</th></tr></thead>
+              <tbody>${data.saved_models.map((sm) => `
+                <tr>
+                  <td><a href="./model-detail.html?id=${encodeURIComponent(sm.model_id)}" style="font-weight:600">${ModelScope.escapeHtml(sm.name)}</a></td>
+                  <td><span class="badge ${sm.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${sm.model_type === "open_weight" ? "Open" : "Prop"}</span></td>
+                  <td class="num">${ModelScope.formatContext(sm.context_window)}</td>
+                  <td class="num">${ModelScope.formatPrice(sm.input_price_per_1m)}</td>
+                  <td><button class="btn btn-danger btn-sm rm-saved" data-id="${ModelScope.escapeHtml(sm.model_id)}">Remove</button></td>
+                </tr>`).join("")}</tbody></table></div>` : `<p class="text-sm text-muted">No saved models yet. Browse the <a href="./models.html" class="text-cyan">Model Directory</a>.</p>`}
+          </div>
+
+          <div class="card">
+            <div class="card-title mb-4">Watched Models (Price Alerts)</div>
+            ${(data.watchlists || []).length ? `<div class="table-wrap"><table>
+              <thead><tr><th>Model</th><th class="num">Input $/1M</th><th>Action</th></tr></thead>
+              <tbody>${data.watchlists.map((w) => `
+                <tr>
+                  <td><a href="./model-detail.html?id=${encodeURIComponent(w.model_id)}" style="font-weight:600">${ModelScope.escapeHtml(w.name || w.model_id)}</a></td>
+                  <td class="num">${ModelScope.formatPrice(w.input_price_per_1m)}</td>
+                  <td><button class="btn btn-ghost btn-sm rm-watch" data-id="${ModelScope.escapeHtml(w.model_id)}">Unwatch</button></td>
+                </tr>`).join("")}</tbody></table></div>` : `<p class="text-sm text-muted">No watched models yet. Click ★ Watchlist on any model detail page.</p>`}
+          </div>
+        </div>`;
+
+      document.getElementById("mark-read-btn")?.addEventListener("click", async () => {
+        await ModelScope.apiPost("/api/user/notifications/read", {});
+        loadWorkspace();
+      });
+      root.querySelectorAll(".del-cmp").forEach((b) => b.addEventListener("click", async () => {
+        await ModelScope.apiDelete(`/api/user/comparisons/${encodeURIComponent(b.dataset.id)}`);
+        loadWorkspace();
+      }));
+      root.querySelectorAll(".rm-saved").forEach((b) => b.addEventListener("click", async () => {
+        await ModelScope.apiDelete(`/api/user/saved-models/${encodeURIComponent(b.dataset.id)}`);
+        loadWorkspace();
+      }));
+      root.querySelectorAll(".rm-watch").forEach((b) => b.addEventListener("click", async () => {
+        await ModelScope.apiPost("/api/user/watchlist", { model_id: b.dataset.id, add: false });
+        loadWorkspace();
+      }));
+    }
+
+    loadWorkspace().catch((e) => {
+      if (e.status === 401) { ModelScope.clearSession(); loadWorkspace(); }
+      else ModelScope.showToast(e.message, true);
+    });
+  </script>
+</body>
+</html>

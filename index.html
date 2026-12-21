@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ModelScope — Understand. Compare. Discover the Intelligence Behind AI.</title>
+  <meta name="description" content="Free AI model intelligence platform tracking proprietary and open-weight models, benchmarks, token pricing, and local hardware requirements.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-glow"></div>
+      <div class="container hero-inner">
+        <span class="badge badge-cyan"><span class="dot"></span> Independent AI Model Intelligence • ₹0 Free Forever</span>
+        <h1>Understand. Compare. Discover the Intelligence Behind AI.</h1>
+        <p class="hero-sub">
+          Track proprietary and open-weight AI models with real data from OpenRouter, Hugging Face Hub, and SWE-bench. Transparent provenance, pricing history, and local VRAM requirements — zero paid subscriptions.
+        </p>
+        <div class="hero-search">
+          <input id="hero-search-input" type="search" placeholder="Search 500+ models, labs, or architectures (e.g. DeepSeek, Qwen, Claude, Gemini)..." autocomplete="off">
+        </div>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="./pages/models.html">Explore Models →</a>
+          <a class="btn" href="./pages/compare.html">Compare Models</a>
+          <a class="btn btn-ghost" href="./pages/dashboard.html">Open Dashboard</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="container mb-6">
+      <div class="grid grid-4" id="hero-kpis">
+        <div class="kpi-card"><div class="kpi-label">Tracked Models</div><div class="kpi-value" id="kpi-total">—</div><div class="kpi-meta" id="kpi-sources">Loading live catalog...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Open-Weight Share</div><div class="kpi-value text-emerald" id="kpi-open">—</div><div class="kpi-meta" id="kpi-open-count">Hugging Face + OpenRouter</div></div>
+        <div class="kpi-card"><div class="kpi-label">SWE-bench Records</div><div class="kpi-value text-cyan" id="kpi-bench">—</div><div class="kpi-meta">Verified, Lite, Test &amp; Multilingual</div></div>
+        <div class="kpi-card"><div class="kpi-label">Free API Models</div><div class="kpi-value" id="kpi-free">—</div><div class="kpi-meta">₹0 / $0 token endpoints tracked</div></div>
+      </div>
+    </section>
+
+    <section class="container mb-6">
+      <div class="flex-between flex-wrap mb-4">
+        <div>
+          <h2>Recently Released Models</h2>
+          <p class="text-secondary text-sm" style="margin:4px 0 0">Live snapshot from OpenRouter &amp; Hugging Face. Missing benchmark scores display <strong>N/A</strong> — never 0.</p>
+        </div>
+        <div class="segmented" id="home-type-filter">
+          <button class="active" data-type="">All</button>
+          <button data-type="open_weight">Open-Weight</button>
+          <button data-type="proprietary">Proprietary</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Developer</th>
+              <th>Type</th>
+              <th class="num">Context</th>
+              <th class="num">Input / 1M</th>
+              <th class="num">Output / 1M</th>
+              <th class="num">SWE-bench</th>
+              <th>Released</th>
+            </tr>
+          </thead>
+          <tbody id="home-models-tbody">
+            <tr><td colspan="8" class="text-muted">Loading real model catalog...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-xs text-muted mt-2 flex-between flex-wrap">
+        <span>Sources: OpenRouter Public Models API, Hugging Face Hub API, SWE-bench Official Leaderboard</span>
+        <span id="home-updated">Updated: —</span>
+      </div>
+    </section>
+
+    <section class="container">
+      <h2 class="mb-4">Analytical Capabilities</h2>
+      <div class="grid grid-3">
+        <a class="card card-hover" href="./pages/benchmarks.html">
+          <span class="badge badge-cyan mb-2">Provenance Tracked</span>
+          <div class="card-title">Intelligence &amp; Benchmarks</div>
+          <p class="card-sub" style="margin-bottom:0">Separate Verified, Lite, Test, Multilingual, and Multimodal splits. Independent vs community results are clearly badged; missing values remain N/A.</p>
+        </a>
+        <a class="card card-hover" href="./pages/pricing.html">
+          <span class="badge badge-indigo mb-2">OpenRouter Live</span>
+          <div class="card-title">Token Pricing &amp; Value</div>
+          <p class="card-sub" style="margin-bottom:0">Compare input, output, cached, and reasoning token pricing per 1M tokens with transparent 3:1 blended cost assumptions and historical change snapshots.</p>
+        </a>
+        <a class="card card-hover" href="./pages/efficiency.html">
+          <span class="badge badge-emerald mb-2">Cloud vs Local</span>
+          <div class="card-title">Efficiency &amp; Hardware VRAM</div>
+          <p class="card-sub" style="margin-bottom:0">Estimate FP16, Q8_0, and Q4_K_M VRAM requirements across GPUs (8 GB to 80 GB, including 2× T4 32 GB). Electricity cost is never fabricated.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="./js/config.js"></script>
+  <script src="./js/api.js"></script>
+  <script>
+    ModelScope.renderShell("home");
+    let homeType = "";
+
+    document.getElementById("hero-search-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.value.trim()) {
+        window.location.href = `./pages/models.html?q=${encodeURIComponent(e.target.value.trim())}`;
+      }
+    });
+
+    async function loadHome() {
+      const summary = await ModelScope.apiGet("/api/analytics/dashboard");
+      const k = summary.kpis;
+      document.getElementById("kpi-total").textContent = k.total_models.toLocaleString();
+      document.getElementById("kpi-sources").textContent = `${k.data_sources_count} public sources configured`;
+      document.getElementById("kpi-open").textContent = `${k.open_weight_pct}%`;
+      document.getElementById("kpi-open-count").textContent = `${k.open_weight_models} open-weight / ${k.proprietary_models} proprietary`;
+      document.getElementById("kpi-bench").textContent = k.benchmark_results.toLocaleString();
+      document.getElementById("kpi-free").textContent = k.free_api_models.toLocaleString();
+      document.getElementById("home-updated").textContent = `Last updated: ${(summary.last_updated || "").slice(0, 10)}`;
+      await loadHomeTable();
+    }
+
+    async function loadHomeTable() {
+      const res = await ModelScope.apiGet(`/api/models?page_size=10&sort=newest&model_type=${encodeURIComponent(homeType)}`);
+      const tb = document.getElementById("home-models-tbody");
+      tb.innerHTML = res.items.map((m) => `
+        <tr>
+          <td><a href="./pages/model-detail.html?id=${encodeURIComponent(m.id)}" style="font-weight:600">${ModelScope.escapeHtml(m.name)}</a><div class="text-xs mono text-muted">${ModelScope.escapeHtml(m.id)}</div></td>
+          <td>${ModelScope.escapeHtml(m.developer_slug)}</td>
+          <td><span class="badge ${m.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${m.model_type === "open_weight" ? "Open-Weight" : "Proprietary"}</span></td>
+          <td class="num">${ModelScope.formatContext(m.context_window)}</td>
+          <td class="num">${ModelScope.formatPrice(m.input_price_per_1m)}</td>
+          <td class="num">${ModelScope.formatPrice(m.output_price_per_1m)}</td>
+          <td class="num">${m.best_swebench_verified != null ? `<span class="text-cyan" style="font-weight:600">${ModelScope.formatScore(m.best_swebench_verified)}</span>` : `<span class="badge-na">N/A</span>`}</td>
+          <td class="text-secondary text-xs tabular">${ModelScope.escapeHtml(m.release_date || "N/A")}</td>
+        </tr>`).join("") || `<tr><td colspan="8" class="text-muted">No models match this filter.</td></tr>`;
+    }
+
+    document.querySelectorAll("#home-type-filter button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#home-type-filter button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        homeType = btn.dataset.type;
+        loadHomeTable();
+      });
+    });
+
+    loadHome().catch((e) => ModelScope.showToast("Failed to load overview: " + e.message, true));
+  </script>
+</body>
+</html>

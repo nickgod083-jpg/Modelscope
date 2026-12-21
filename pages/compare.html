@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Model Comparison Matrix — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Model Comparison Matrix</h1>
+        <p>Compare 2 to 5 AI models side by side across verified benchmarks, cloud token pricing, technical specifications, and licensing. Missing metrics display <strong>N/A</strong>.</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button class="btn btn-sm" id="btn-save-cmp">Save Comparison</button>
+        <button class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+        <button class="btn btn-primary btn-sm" id="btn-run-cmp">Refresh Comparison</button>
+      </div>
+    </div>
+
+    <div class="card mb-6">
+      <div class="flex-between flex-wrap mb-2">
+        <div class="card-title">Select 2 to 5 Models</div>
+        <span class="text-xs text-muted" id="cmp-selected-label">0 selected</span>
+      </div>
+      <div class="flex gap-2 flex-wrap" style="align-items:center">
+        <select class="select" id="cmp-add-select" style="flex:1;min-width:260px">
+          <option value="">+ Choose a model to add...</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="cmp-add-btn">Add Model</button>
+        <button class="btn btn-ghost btn-sm" id="cmp-clear-btn">Clear All</button>
+      </div>
+      <div class="flex gap-2 flex-wrap mt-4" id="cmp-slots"></div>
+    </div>
+
+    <div class="notice">
+      <span><strong>Cloud API vs Local Inference:</strong> Pricing charts reflect hosted Cloud API rates ($/1M tokens). Open-weight models can also be self-hosted locally — check the <a href="./efficiency.html" class="text-cyan">Efficiency &amp; VRAM Estimator</a>.</span>
+    </div>
+
+    <div class="grid grid-2 mb-6">
+      <div class="chart-card">
+        <div class="card-title">API Token Pricing ($ / 1M tokens)</div>
+        <div class="card-sub">Hosted Input vs Output rates per million tokens</div>
+        <div class="chart-wrap"><canvas id="cmp-price-chart"></canvas></div>
+        <div class="chart-footer"><span>Source: OpenRouter Public API</span><span>Units: USD / 1M tokens</span></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Context Window Capacity</div>
+        <div class="card-sub">Maximum supported context length (thousands of tokens)</div>
+        <div class="chart-wrap"><canvas id="cmp-ctx-chart"></canvas></div>
+        <div class="chart-footer"><span>Source: OpenRouter / Hugging Face</span><span>Units: K tokens</span></div>
+      </div>
+    </div>
+
+    <div id="cmp-matrix-wrap">
+      <div class="card text-secondary">Select at least 2 models above to generate the full side-by-side matrix.</div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("compare");
+    const COLORS = ["#22d3ee", "#818cf8", "#10b981", "#f59e0b", "#f43f5e"];
+    let allModels = [];
+    let currentCmp = null;
+    let priceChart = null;
+    let ctxChart = null;
+
+    async function init() {
+      const res = await ModelScope.apiGet("/api/models?page_size=200&sort=newest");
+      allModels = res.items;
+      const sel = document.getElementById("cmp-add-select");
+      sel.innerHTML = `<option value="">+ Choose a model to add...</option>` +
+        allModels.map((m) => `<option value="${ModelScope.escapeHtml(m.id)}">${ModelScope.escapeHtml(m.name)} (${ModelScope.escapeHtml(m.developer_slug)})</option>`).join("");
+
+      const urlIds = new URLSearchParams(window.location.search).get("ids");
+      if (urlIds) {
+        localStorage.setItem("modelscope_compare_ids", JSON.stringify(urlIds.split(",").filter(Boolean).slice(0, 5)));
+      } else if (ModelScope.getCompareList().length < 2 && allModels.length >= 3) {
+        localStorage.setItem("modelscope_compare_ids", JSON.stringify([allModels[0].id, allModels[2].id, allModels[4].id]));
+      }
+      renderSlots();
+      await runComparison();
+    }
+
+    function renderSlots() {
+      const ids = ModelScope.getCompareList();
+      document.getElementById("cmp-selected-label").textContent = `${ids.length} / 5 selected`;
+      document.getElementById("cmp-slots").innerHTML = ids.map((id, i) => `
+        <span class="badge" style="padding:6px 12px;border-color:${COLORS[i % COLORS.length]}">
+          <span class="dot" style="background:${COLORS[i % COLORS.length]}"></span>
+          <span>${ModelScope.escapeHtml(id)}</span>
+          <button type="button" data-rm="${ModelScope.escapeHtml(id)}" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:700;margin-left:4px">×</button>
+        </span>`).join("");
+      document.querySelectorAll("[data-rm]").forEach((b) => {
+        b.addEventListener("click", () => { ModelScope.toggleCompare(b.dataset.rm); renderSlots(); runComparison(); });
+      });
+    }
+
+    async function runComparison() {
+      const ids = ModelScope.getCompareList();
+      if (ids.length < 2) {
+        document.getElementById("cmp-matrix-wrap").innerHTML = `<div class="card text-secondary">Select at least 2 models to compare side by side.</div>`;
+        return;
+      }
+      const data = await ModelScope.apiGet(`/api/compare?ids=${encodeURIComponent(ids.join(","))}`);
+      currentCmp = data;
+      const models = data.models || [];
+
+      if (window.Chart) {
+        if (priceChart) priceChart.destroy();
+        priceChart = new Chart(document.getElementById("cmp-price-chart"), {
+          type: "bar",
+          data: {
+            labels: models.map((m) => m.name.slice(0, 20)),
+            datasets: [
+              { label: "Input $/1M", data: models.map((m) => m.input_price_per_1m ?? 0), backgroundColor: "#22d3ee", borderRadius: 4 },
+              { label: "Output $/1M", data: models.map((m) => m.output_price_per_1m ?? 0), backgroundColor: "#818cf8", borderRadius: 4 },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#94a3b8" } } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
+        });
+        if (ctxChart) ctxChart.destroy();
+        ctxChart = new Chart(document.getElementById("cmp-ctx-chart"), {
+          type: "bar",
+          data: {
+            labels: models.map((m) => m.name.slice(0, 20)),
+            datasets: [{ label: "Context (K tokens)", data: models.map((m) => Math.round((m.context_window || 0) / 1000)), backgroundColor: models.map((_, i) => COLORS[i % COLORS.length]), borderRadius: 4 }],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
+        });
+      }
+
+      const sections = data.sections && data.sections.length ? data.sections : [
+        {
+          title: "Overview Specifications & Pricing",
+          rows: [
+            { label: "Type", provenance: "Registry", values: models.map((m) => m.model_type), best_index: null },
+            { label: "Context Window", provenance: "OpenRouter", values: models.map((m) => ModelScope.formatContext(m.context_window)), best_index: null },
+            { label: "Input $/1M", provenance: "OpenRouter", values: models.map((m) => ModelScope.formatPrice(m.input_price_per_1m)), best_index: null },
+            { label: "Output $/1M", provenance: "OpenRouter", values: models.map((m) => ModelScope.formatPrice(m.output_price_per_1m)), best_index: null },
+            { label: "SWE-bench Verified", provenance: "Public", values: models.map((m) => m.best_swebench_verified != null ? m.best_swebench_verified + "%" : null), best_index: null },
+          ],
+        },
+      ];
+
+      document.getElementById("cmp-matrix-wrap").innerHTML = `<div class="table-wrap"><table>
+        <thead><tr>
+          <th>Metric</th><th>Provenance</th>
+          ${models.map((m, i) => `<th><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span> ${ModelScope.escapeHtml(m.name)}</th>`).join("")}
+        </tr></thead>
+        <tbody>
+          ${sections.map((sec) => `
+            <tr><td colspan="${models.length + 2}" style="background:var(--bg-subtle);font-weight:700;font-size:0.78rem;text-transform:uppercase;color:var(--accent-cyan)">${ModelScope.escapeHtml(sec.title)}</td></tr>
+            ${sec.rows.map((row) => `
+              <tr>
+                <td style="font-weight:600">${ModelScope.escapeHtml(row.label)}</td>
+                <td><span class="badge">${ModelScope.escapeHtml(row.provenance)}</span></td>
+                ${row.values.map((v, idx) => `<td class="tabular ${row.best_index === idx ? "cell-best" : ""}">${v === null || v === undefined || v === "" ? `<span class="badge-na">N/A</span>` : ModelScope.escapeHtml(v)}</td>`).join("")}
+              </tr>`).join("")}`).join("")}
+        </tbody></table></div>`;
+    }
+
+    document.getElementById("cmp-add-btn").addEventListener("click", () => {
+      const id = document.getElementById("cmp-add-select").value;
+      if (!id) return;
+      if (!ModelScope.getCompareList().includes(id)) ModelScope.toggleCompare(id);
+      renderSlots();
+      runComparison();
+    });
+    document.getElementById("cmp-clear-btn").addEventListener("click", () => { ModelScope.clearCompare(); renderSlots(); runComparison(); });
+    document.getElementById("btn-run-cmp").addEventListener("click", runComparison);
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      if (!currentCmp) return;
+      const headers = ["Model ID", "Name", "Developer", "Type", "Context", "Input $/1M", "Output $/1M", "License"];
+      const rows = currentCmp.models.map((m) => [m.id, m.name, m.developer_slug, m.model_type, m.context_window ?? "N/A", m.input_price_per_1m ?? "N/A", m.output_price_per_1m ?? "N/A", m.license_name]);
+      const csv = [headers, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "modelscope-comparison.csv";
+      a.click();
+    });
+
+    document.getElementById("btn-save-cmp").addEventListener("click", async () => {
+      const user = ModelScope.getUser();
+      if (!user) { ModelScope.showToast("Please sign in to save comparisons.", true); return; }
+      const title = prompt("Comparison title:", "My Model Comparison");
+      if (!title) return;
+      try {
+        await ModelScope.apiPost("/api/user/comparisons", { title, model_ids: ModelScope.getCompareList() });
+        ModelScope.showToast("Comparison saved to your workspace!");
+      } catch (e) { ModelScope.showToast(e.message, true); }
+    });
+
+    window.addEventListener("load", () => init().catch((e) => ModelScope.showToast(e.message, true)));
+  </script>
+</body>
+</html>

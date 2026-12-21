@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intelligence Dashboard — ModelScope</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Intelligence Dashboard</h1>
+        <p>Live overview of tracked proprietary and open-weight AI models, release velocity, verified SWE-bench performance, token pricing, and free-tier health.</p>
+      </div>
+      <div class="flex gap-2">
+        <span class="badge badge-emerald" id="quota-badge">Free Tier: Safe</span>
+        <span class="badge" id="sync-badge">Last Updated: —</span>
+      </div>
+    </div>
+
+    <div class="grid grid-6 mb-6">
+      <div class="kpi-card"><div class="kpi-label">Total Models</div><div class="kpi-value" id="d-total">—</div><div class="kpi-meta">Registry count</div></div>
+      <div class="kpi-card"><div class="kpi-label">Open-Weight</div><div class="kpi-value text-emerald" id="d-open">—</div><div class="kpi-meta" id="d-open-pct">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Proprietary</div><div class="kpi-value text-cyan" id="d-prop">—</div><div class="kpi-meta">Cloud API models</div></div>
+      <div class="kpi-card"><div class="kpi-label">Free API Tier</div><div class="kpi-value" id="d-free">—</div><div class="kpi-meta">$0 token endpoints</div></div>
+      <div class="kpi-card"><div class="kpi-label">Coding Leader</div><div class="kpi-value text-cyan" id="d-leader-score">—</div><div class="kpi-meta" id="d-leader-name">SWE-bench Verified</div></div>
+      <div class="kpi-card"><div class="kpi-label">Bench Results</div><div class="kpi-value" id="d-benches">—</div><div class="kpi-meta">5 separate splits</div></div>
+    </div>
+
+    <div class="grid grid-2 mb-6">
+      <div class="chart-card">
+        <div class="card-title">Model Releases Over Time</div>
+        <div class="card-sub">Monthly newly indexed models across public registries</div>
+        <div class="chart-wrap"><canvas id="chart-releases"></canvas></div>
+        <div id="footer-releases"></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Top Coding Models (SWE-bench Verified)</div>
+        <div class="card-sub">Pass@1 resolution rate (%) from verified public submissions</div>
+        <div class="chart-wrap"><canvas id="chart-coding"></canvas></div>
+        <div id="footer-coding"></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Cloud vs Open-Weight Distribution</div>
+        <div class="card-sub">Share of proprietary vs open-weight models in registry</div>
+        <div class="chart-wrap"><canvas id="chart-dist"></canvas></div>
+        <div id="footer-dist"></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Top Model Developers by Count</div>
+        <div class="card-sub">Leading laboratories and open-source organizations tracked</div>
+        <div class="chart-wrap"><canvas id="chart-devs"></canvas></div>
+        <div id="footer-devs"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="flex-between mb-4">
+          <div class="card-title">Recently Released Models</div>
+          <a class="text-xs text-cyan" href="./models.html">View all →</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Model</th><th>Type</th><th class="num">Input/1M</th><th>Date</th></tr></thead>
+            <tbody id="d-recent-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-between mb-4">
+          <div class="card-title">Data Sources &amp; Collector Health</div>
+          <span class="text-xs text-muted">Safe-stop active</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Source</th><th>Status</th><th class="num">Records</th><th>Last Checked</th></tr></thead>
+            <tbody id="d-sources-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("dashboard");
+
+    function chartOpts(extra = {}) {
+      const tickColor = "#94a3b8";
+      const gridColor = "rgba(148,163,184,0.12)";
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+          y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+        },
+        ...extra,
+      };
+    }
+
+    async function loadDashboard() {
+      const data = await ModelScope.apiGet("/api/analytics/dashboard");
+      const k = data.kpis;
+      const updated = (data.last_updated || "").slice(0, 10);
+
+      document.getElementById("d-total").textContent = k.total_models;
+      document.getElementById("d-open").textContent = k.open_weight_models;
+      document.getElementById("d-open-pct").textContent = `${k.open_weight_pct}% of registry`;
+      document.getElementById("d-prop").textContent = k.proprietary_models;
+      document.getElementById("d-free").textContent = k.free_api_models;
+      document.getElementById("d-benches").textContent = k.benchmark_results;
+      document.getElementById("sync-badge").textContent = `Updated: ${updated}`;
+      if (k.top_coding_leader) {
+        document.getElementById("d-leader-score").textContent = ModelScope.formatScore(k.top_coding_leader.score);
+        document.getElementById("d-leader-name").textContent = k.top_coding_leader.model_name_raw;
+      }
+      const qst = data.quota?.overall_status || "safe";
+      const qb = document.getElementById("quota-badge");
+      qb.textContent = `Free Tier: ${qst.toUpperCase()}`;
+      qb.className = `badge ${qst === "safe" ? "badge-emerald" : qst === "warning" ? "badge-amber" : "badge-red"}`;
+
+      document.getElementById("footer-releases").innerHTML = ModelScope.renderChartFooter("OpenRouter & Hugging Face", "models/month", updated);
+      document.getElementById("footer-coding").innerHTML = ModelScope.renderChartFooter("SWE-bench Verified", "% resolved", updated);
+      document.getElementById("footer-dist").innerHTML = ModelScope.renderChartFooter("ModelScope Registry", "model count", updated);
+      document.getElementById("footer-devs").innerHTML = ModelScope.renderChartFooter("OpenRouter & HF Hub", "models tracked", updated);
+
+      document.getElementById("d-recent-tbody").innerHTML = (data.recent_releases || []).slice(0, 7).map((m) => `
+        <tr>
+          <td><a href="./model-detail.html?id=${encodeURIComponent(m.id)}" style="font-weight:600">${ModelScope.escapeHtml(m.name)}</a></td>
+          <td><span class="badge ${m.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${m.model_type === "open_weight" ? "Open" : "Prop"}</span></td>
+          <td class="num">${ModelScope.formatPrice(m.input_price_per_1m)}</td>
+          <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml(m.release_date || "N/A")}</td>
+        </tr>`).join("");
+
+      document.getElementById("d-sources-tbody").innerHTML = (data.sources || []).map((s) => `
+        <tr>
+          <td style="font-weight:600">${ModelScope.escapeHtml(s.name)}</td>
+          <td><span class="badge ${s.status === "healthy" ? "badge-emerald" : "badge-amber"}">${ModelScope.escapeHtml(s.status)}</span></td>
+          <td class="num">${s.records_fetched}</td>
+          <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml((s.last_checked_at || "N/A").slice(0, 10))}</td>
+        </tr>`).join("");
+
+      const rel = (data.releases_by_month || []).slice(-14);
+      const coding = (data.top_coding || []).slice(0, 10);
+      const devs = (data.developers || []).slice(0, 10);
+
+      if (window.Chart) {
+        new Chart(document.getElementById("chart-releases"), {
+          type: "line",
+          data: {
+            labels: rel.map((r) => r.month),
+            datasets: [
+              { label: "Total Releases", data: rel.map((r) => r.count), borderColor: "#22d3ee", backgroundColor: "rgba(34,211,238,0.14)", fill: true, tension: 0.35 },
+              { label: "Open-Weight", data: rel.map((r) => r.open_weight_count), borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.08)", fill: true, tension: 0.35 },
+            ],
+          },
+          options: chartOpts(),
+        });
+
+        new Chart(document.getElementById("chart-coding"), {
+          type: "bar",
+          data: {
+            labels: coding.map((c) => c.model_name_raw.slice(0, 22)),
+            datasets: [{ label: "SWE-bench Verified %", data: coding.map((c) => c.score), backgroundColor: coding.map((c) => c.provenance === "independent" ? "#22d3ee" : "#818cf8"), borderRadius: 4 }],
+          },
+          options: chartOpts({ indexAxis: "y", plugins: { legend: { display: false } } }),
+        });
+
+        new Chart(document.getElementById("chart-dist"), {
+          type: "doughnut",
+          data: {
+            labels: ["Open-Weight", "Proprietary"],
+            datasets: [{ data: [k.open_weight_models, k.proprietary_models], backgroundColor: ["#10b981", "#818cf8"], borderColor: "#0c1220", borderWidth: 3 }],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#94a3b8" } } } },
+        });
+
+        new Chart(document.getElementById("chart-devs"), {
+          type: "bar",
+          data: {
+            labels: devs.map((d) => d.developer_slug),
+            datasets: [{ label: "Tracked Models", data: devs.map((d) => d.count), backgroundColor: "#818cf8", borderRadius: 4 }],
+          },
+          options: chartOpts({ plugins: { legend: { display: false } } }),
+        });
+      } else {
+        ModelScope.drawSimpleBarFallback(document.getElementById("chart-releases").parentNode, rel.map((r) => r.month), rel.map((r) => r.count));
+        ModelScope.drawSimpleBarFallback(document.getElementById("chart-coding").parentNode, coding.map((c) => c.model_name_raw.slice(0, 18)), coding.map((c) => c.score), "%");
+        ModelScope.drawSimpleBarFallback(document.getElementById("chart-dist").parentNode, ["Open-Weight", "Proprietary"], [k.open_weight_models, k.proprietary_models]);
+        ModelScope.drawSimpleBarFallback(document.getElementById("chart-devs").parentNode, devs.map((d) => d.developer_slug), devs.map((d) => d.count));
+      }
+    }
+
+    window.addEventListener("load", () => loadDashboard().catch((e) => ModelScope.showToast(e.message, true)));
+  </script>
+</body>
+</html>
