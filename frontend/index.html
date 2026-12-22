@@ -3,60 +3,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ModelScope — Understand. Compare. Discover the Intelligence Behind AI.</title>
-  <meta name="description" content="Free AI model intelligence platform tracking proprietary and open-weight models, benchmarks, token pricing, and local hardware requirements.">
+  <title>Modelscope</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=2">
+  <meta name="description" content="Free AI model intelligence platform tracking 500+ proprietary and open-weight models with verified SWE-bench benchmarks, OpenRouter token pricing, Hugging Face popularity, and VRAM estimates.">
+  <meta property="og:title" content="ModelScope — AI Model Intelligence Platform">
+  <meta property="og:description" content="Discover, compare, and understand proprietary &amp; open-weight AI models with real public data. Zero fabrication, always ₹0 free.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://modelscope.pages.dev/">
+  <link rel="canonical" href="https://modelscope.pages.dev/">
+  <link rel="ard" href="/.well-known/ard.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ModelScope",
+    "url": "https://modelscope.pages.dev/",
+    "description": "Free AI model intelligence and comparison platform using verified public data from OpenRouter, Hugging Face, and SWE-bench.",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://modelscope.pages.dev/pages/models.html?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
 </head>
 <body>
   <header id="site-header"></header>
 
-  <main>
-    <section class="hero">
+  <main id="main-content">
+    <section class="orbital-stage" id="orbital-stage" aria-label="Interactive 3D AI Model Showcase"></section>
+
+    <section class="hero" style="padding:36px 0 32px">
       <div class="hero-glow"></div>
       <div class="container hero-inner">
-        <span class="badge badge-cyan"><span class="dot"></span> Independent AI Model Intelligence • ₹0 Free Forever</span>
+        <span class="badge badge-cyan"><span class="dot"></span> Independent AI Model Intelligence · Free Forever</span>
         <h1>Understand. Compare. Discover the Intelligence Behind AI.</h1>
         <p class="hero-sub">
-          Track proprietary and open-weight AI models with real data from OpenRouter, Hugging Face Hub, and SWE-bench. Transparent provenance, pricing history, and local VRAM requirements — zero paid subscriptions.
+          Track proprietary and open-weight AI models with real data from OpenRouter, Hugging Face Hub, and SWE-bench. Transparent provenance, pricing, and local VRAM estimates — missing scores always stay <strong>N/A</strong>.
         </p>
+
         <div class="hero-search">
-          <input id="hero-search-input" type="search" placeholder="Search 500+ models, labs, or architectures (e.g. DeepSeek, Qwen, Claude, Gemini)..." autocomplete="off">
+          <input id="hero-search-input" type="search" placeholder="Search models, developers, capabilities, or architectures..." autocomplete="off" aria-label="Search AI models">
+          <span class="hero-search-hint">Ctrl K</span>
+          <div class="suggest-box" id="hero-suggest"></div>
         </div>
+
         <div class="hero-ctas">
-          <a class="btn btn-primary" href="./pages/models.html">Explore Models →</a>
+          <a class="btn btn-primary" href="./pages/models.html">Explore Catalogue →</a>
+          <a class="btn" href="./pages/finder.html">Model Finder</a>
           <a class="btn" href="./pages/compare.html">Compare Models</a>
-          <a class="btn btn-ghost" href="./pages/dashboard.html">Open Dashboard</a>
+          <a class="btn" href="./pages/efficiency.html">VRAM Estimator</a>
+          <a class="btn btn-ghost" href="./pages/dashboard.html">Dashboard</a>
+        </div>
+
+        <div class="quick-tags">
+          <span>Quick search:</span>
+          <button type="button" class="quick-tag" data-q="reasoning">Reasoning</button>
+          <button type="button" class="quick-tag" data-q="deepseek">DeepSeek</button>
+          <button type="button" class="quick-tag" data-q="qwen">Qwen</button>
+          <button type="button" class="quick-tag" data-q="claude">Claude</button>
+          <button type="button" class="quick-tag" data-q="gpt">GPT</button>
+          <button type="button" class="quick-tag" data-q="gemini">Gemini</button>
         </div>
       </div>
     </section>
 
-    <section class="container mb-6">
-      <div class="grid grid-4" id="hero-kpis">
-        <div class="kpi-card"><div class="kpi-label">Tracked Models</div><div class="kpi-value" id="kpi-total">—</div><div class="kpi-meta" id="kpi-sources">Loading live catalog...</div></div>
-        <div class="kpi-card"><div class="kpi-label">Open-Weight Share</div><div class="kpi-value text-emerald" id="kpi-open">—</div><div class="kpi-meta" id="kpi-open-count">Hugging Face + OpenRouter</div></div>
-        <div class="kpi-card"><div class="kpi-label">SWE-bench Records</div><div class="kpi-value text-cyan" id="kpi-bench">—</div><div class="kpi-meta">Verified, Lite, Test &amp; Multilingual</div></div>
-        <div class="kpi-card"><div class="kpi-label">Free API Models</div><div class="kpi-value" id="kpi-free">—</div><div class="kpi-meta">₹0 / $0 token endpoints tracked</div></div>
+    <section class="container mb-6 fade-in">
+      <div class="bento-kpis" id="hero-kpis">
+        <div class="bento-kpi">
+          <div class="bento-idx"><span>01 // REGISTRY</span><span class="oh-dot"></span></div>
+          <div class="kpi-label">Tracked Models</div>
+          <div class="kpi-value" id="kpi-total">—</div>
+          <div class="kpi-meta" id="kpi-sources">Loading public catalog...</div>
+        </div>
+        <div class="bento-kpi">
+          <div class="bento-idx"><span>02 // OPEN</span></div>
+          <div class="kpi-label">Open-Weight Share</div>
+          <div class="kpi-value text-emerald" id="kpi-open">—</div>
+          <div class="kpi-meta" id="kpi-open-count">Hugging Face + OpenRouter</div>
+        </div>
+        <div class="bento-kpi">
+          <div class="bento-idx"><span>03 // EVALS</span></div>
+          <div class="kpi-label">SWE-bench Records</div>
+          <div class="kpi-value text-cyan" id="kpi-bench">—</div>
+          <div class="kpi-meta">5 strictly separated splits</div>
+        </div>
+        <div class="bento-kpi">
+          <div class="bento-idx"><span>04 // FREE</span></div>
+          <div class="kpi-label">Free API Models</div>
+          <div class="kpi-value" id="kpi-free">—</div>
+          <div class="kpi-meta">$0.00 token endpoints</div>
+        </div>
       </div>
     </section>
 
-    <section class="container mb-6">
+    <!-- Latest Releases -->
+    <section class="container mb-6 fade-in">
       <div class="flex-between flex-wrap mb-4">
         <div>
-          <h2>Recently Released Models</h2>
-          <p class="text-secondary text-sm" style="margin:4px 0 0">Live snapshot from OpenRouter &amp; Hugging Face. Missing benchmark scores display <strong>N/A</strong> — never 0.</p>
+          <span class="section-kicker"><span class="oh-dot"></span> 01 // LATEST RELEASES</span>
+          <h2>Latest AI Model Releases</h2>
+          <p class="text-secondary text-sm" style="margin:4px 0 0">Most recently indexed models across OpenRouter &amp; Hugging Face. Variants like <code>:batch</code>/<code>:tee</code> can be toggled in the full catalogue.</p>
         </div>
-        <div class="segmented" id="home-type-filter">
-          <button class="active" data-type="">All</button>
-          <button data-type="open_weight">Open-Weight</button>
-          <button data-type="proprietary">Proprietary</button>
+        <div class="flex gap-2 flex-wrap" style="align-items:center">
+          <div class="segmented" id="home-type-filter">
+            <button class="active" data-type="">All</button>
+            <button data-type="open_weight">Open-Weight</button>
+            <button data-type="proprietary">Proprietary</button>
+          </div>
+          <a class="btn btn-sm" href="./pages/models.html">View all →</a>
         </div>
       </div>
 
       <div class="table-wrap">
-        <table>
+        <table class="releases-table">
           <thead>
             <tr>
               <th>Model</th>
@@ -69,14 +133,64 @@
               <th>Released</th>
             </tr>
           </thead>
-          <tbody id="home-models-tbody">
-            <tr><td colspan="8" class="text-muted">Loading real model catalog...</td></tr>
-          </tbody>
+          <tbody id="home-models-tbody"></tbody>
         </table>
       </div>
       <div class="text-xs text-muted mt-2 flex-between flex-wrap">
         <span>Sources: OpenRouter Public Models API, Hugging Face Hub API, SWE-bench Official Leaderboard</span>
         <span id="home-updated">Updated: —</span>
+      </div>
+    </section>
+
+    <!-- Popular Open-Weight + Leading Proprietary + Benchmark Highlights -->
+    <section class="container mb-6 fade-in">
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="flex-between mb-2">
+            <div class="card-title">Popular Open-Weight</div>
+            <a class="text-xs text-cyan" href="./pages/models.html?model_type=open_weight&sort=popular">Explore →</a>
+          </div>
+          <p class="card-sub">Ranked by real Hugging Face Hub downloads where tracked.</p>
+          <div id="home-open-list"><div class="text-sm text-muted">Loading...</div></div>
+        </div>
+
+        <div class="card">
+          <div class="flex-between mb-2">
+            <div class="card-title">Leading Proprietary</div>
+            <a class="text-xs text-cyan" href="./pages/models.html?model_type=proprietary&sort=newest">Explore →</a>
+          </div>
+          <p class="card-sub">Latest flagship cloud API releases (excluding <code>:batch</code>/<code>:tee</code>).</p>
+          <div id="home-prop-list"><div class="text-sm text-muted">Loading...</div></div>
+        </div>
+
+        <div class="card">
+          <div class="flex-between mb-2">
+            <div class="card-title">Performance Highlights</div>
+            <a class="text-xs text-cyan" href="./pages/benchmarks.html">Leaderboard →</a>
+          </div>
+          <p class="card-sub">Top independently verified SWE-bench Verified submissions.</p>
+          <div id="home-bench-list"><div class="text-sm text-muted">Loading...</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Comparisons + Recent Registry Updates -->
+    <section class="container mb-6 fade-in">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title mb-2">Quick Comparisons</div>
+          <p class="card-sub">Launch a side-by-side matrix using real models from the current catalogue.</p>
+          <div id="home-quick-cmp" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="card">
+          <div class="flex-between mb-2">
+            <div class="card-title">Recently Updated &amp; Sync Feed</div>
+            <a class="text-xs text-cyan" href="./pages/dashboard.html">Status →</a>
+          </div>
+          <p class="card-sub">Automated zero-cost updates from public registries.</p>
+          <div id="home-updates-list"><div class="text-sm text-muted">Loading...</div></div>
+        </div>
       </div>
     </section>
 
@@ -91,12 +205,12 @@
         <a class="card card-hover" href="./pages/pricing.html">
           <span class="badge badge-indigo mb-2">OpenRouter Live</span>
           <div class="card-title">Token Pricing &amp; Value</div>
-          <p class="card-sub" style="margin-bottom:0">Compare input, output, cached, and reasoning token pricing per 1M tokens with transparent 3:1 blended cost assumptions and historical change snapshots.</p>
+          <p class="card-sub" style="margin-bottom:0">Compare input, output, cached, and reasoning token pricing per 1M tokens with transparent 3:1 blended cost assumptions.</p>
         </a>
         <a class="card card-hover" href="./pages/efficiency.html">
           <span class="badge badge-emerald mb-2">Cloud vs Local</span>
           <div class="card-title">Efficiency &amp; Hardware VRAM</div>
-          <p class="card-sub" style="margin-bottom:0">Estimate FP16, Q8_0, and Q4_K_M VRAM requirements across GPUs (8 GB to 80 GB, including 2× T4 32 GB). Electricity cost is never fabricated.</p>
+          <p class="card-sub" style="margin-bottom:0">Estimate FP16, BF16, FP8, INT8, Q8_0, Q4_K_M, and INT4 VRAM across context lengths, batch sizes, and GPUs (8 GB–80 GB).</p>
         </a>
       </div>
     </section>
@@ -105,35 +219,142 @@
   <footer id="site-footer"></footer>
   <script src="./js/config.js"></script>
   <script src="./js/api.js"></script>
+  <script src="./js/orbit.js"></script>
   <script>
     ModelScope.renderShell("home");
     let homeType = "";
+    const tb = document.getElementById("home-models-tbody");
+    tb.innerHTML = ModelScope.skeletonTableRows(8, 6);
 
-    document.getElementById("hero-search-input").addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && e.target.value.trim()) {
-        window.location.href = `./pages/models.html?q=${encodeURIComponent(e.target.value.trim())}`;
+    const searchInput = document.getElementById("hero-search-input");
+    const suggestBox = document.getElementById("hero-suggest");
+    let sTimer = null;
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(sTimer);
+      const q = searchInput.value.trim();
+      if (!q) { suggestBox.classList.remove("open"); return; }
+      sTimer = setTimeout(async () => {
+        try {
+          const res = await ModelScope.searchEverything(q);
+          suggestBox.innerHTML = ModelScope.renderSearchGroupsHtml(res);
+          suggestBox.classList.add("open");
+        } catch { suggestBox.classList.remove("open"); }
+      }, 110);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && searchInput.value.trim()) {
+        window.location.href = `./pages/models.html?q=${encodeURIComponent(searchInput.value.trim())}`;
+      } else if (e.key === "Escape") {
+        suggestBox.classList.remove("open");
       }
     });
 
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".hero-search")) suggestBox.classList.remove("open");
+    });
+
+    document.querySelectorAll(".quick-tag").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        window.location.href = `./pages/models.html?q=${encodeURIComponent(btn.dataset.q)}`;
+      });
+    });
+
     async function loadHome() {
-      const summary = await ModelScope.apiGet("/api/analytics/dashboard");
+      const [summary, cat] = await Promise.all([
+        ModelScope.apiGet("/api/analytics/dashboard"),
+        ModelScope.loadCatalogFallback(),
+      ]);
       const k = summary.kpis;
-      document.getElementById("kpi-total").textContent = k.total_models.toLocaleString();
-      document.getElementById("kpi-sources").textContent = `${k.data_sources_count} public sources configured`;
-      document.getElementById("kpi-open").textContent = `${k.open_weight_pct}%`;
-      document.getElementById("kpi-open-count").textContent = `${k.open_weight_models} open-weight / ${k.proprietary_models} proprietary`;
-      document.getElementById("kpi-bench").textContent = k.benchmark_results.toLocaleString();
-      document.getElementById("kpi-free").textContent = k.free_api_models.toLocaleString();
-      document.getElementById("home-updated").textContent = `Last updated: ${(summary.last_updated || "").slice(0, 10)}`;
+      ModelScope.animateCounter(document.getElementById("kpi-total"), k.total_models);
+      document.getElementById("kpi-sources").textContent = `${k.data_sources_count} public sources tracked`;
+      ModelScope.animateCounter(document.getElementById("kpi-open"), k.open_weight_pct, { suffix: "%", decimals: 1 });
+      document.getElementById("kpi-open-count").textContent = `${k.open_weight_models} open-weight · ${k.proprietary_models} proprietary`;
+      ModelScope.animateCounter(document.getElementById("kpi-bench"), k.benchmark_results);
+      ModelScope.animateCounter(document.getElementById("kpi-free"), k.free_api_models);
+      document.getElementById("home-updated").textContent = `Last updated: ${(summary.last_updated || "").slice(0, 10) || "N/A"}`;
+
+      const models = (cat.models || []).filter((m) => !/:(batch|tee)$/i.test(m.id));
+      window.ModelScopeOrbit?.mountOrbitalStage("orbital-stage", cat.models || []);
+
+      // Popular Open-Weight (real HF downloads first, then newest)
+      const popOpen = models
+        .filter((m) => m.model_type === "open_weight")
+        .sort((a, b) => (b.popularity_downloads || 0) - (a.popularity_downloads || 0) || String(b.release_date || "").localeCompare(String(a.release_date || "")))
+        .slice(0, 5);
+      document.getElementById("home-open-list").innerHTML = popOpen.map((m) => `
+        <div class="list-row">
+          <div class="list-row-main">
+            <a class="list-row-title" href="./pages/model-detail.html?id=${encodeURIComponent(m.id)}">${ModelScope.escapeHtml(m.name)}</a>
+            <div class="list-row-sub">${ModelScope.escapeHtml(m.developer_slug)} · ${ModelScope.escapeHtml(m.license_name || "Open-Weight")}</div>
+          </div>
+          <span class="badge badge-emerald tabular">${m.popularity_downloads ? ModelScope.formatNumber(m.popularity_downloads) + " DL" : ModelScope.formatPrice(m.input_price_per_1m)}</span>
+        </div>`).join("") || `<div class="text-sm text-muted">No open-weight models loaded.</div>`;
+
+      // Leading Proprietary (newest flagship releases)
+      const leadProp = models
+        .filter((m) => m.model_type === "proprietary")
+        .sort((a, b) => String(b.release_date || "").localeCompare(String(a.release_date || "")) || (b.best_swebench_verified ?? -1) - (a.best_swebench_verified ?? -1))
+        .slice(0, 5);
+      document.getElementById("home-prop-list").innerHTML = leadProp.map((m) => `
+        <div class="list-row">
+          <div class="list-row-main">
+            <a class="list-row-title" href="./pages/model-detail.html?id=${encodeURIComponent(m.id)}">${ModelScope.escapeHtml(m.name)}</a>
+            <div class="list-row-sub">${ModelScope.escapeHtml(m.developer_slug)} · ${ModelScope.formatContext(m.context_window)} ctx</div>
+          </div>
+          <span class="badge badge-indigo tabular">${ModelScope.formatPrice(m.input_price_per_1m)}</span>
+        </div>`).join("") || `<div class="text-sm text-muted">No proprietary models loaded.</div>`;
+
+      // Performance Highlights (SWE-bench Verified top independent scores)
+      const verifiedResults = (cat.leaderboards?.["swe-bench-verified"]?.results || [])
+        .filter((r) => r.score != null && r.provenance === "independent")
+        .slice(0, 5);
+      document.getElementById("home-bench-list").innerHTML = verifiedResults.map((r) => `
+        <div class="list-row">
+          <div class="list-row-main">
+            ${r.model_id ? `<a class="list-row-title" href="./pages/model-detail.html?id=${encodeURIComponent(r.model_id)}">${ModelScope.escapeHtml(r.model_name_raw)}</a>` : `<span class="list-row-title">${ModelScope.escapeHtml(r.model_name_raw)}</span>`}
+            <div class="list-row-sub">${ModelScope.escapeHtml(r.model_org || "Public")} · ${ModelScope.escapeHtml(r.evaluation_date || "N/A")}</div>
+          </div>
+          <span class="badge badge-cyan tabular">${ModelScope.formatScore(r.score)}</span>
+        </div>`).join("") || `<div class="text-sm text-muted">No verified SWE-bench entries available.</div>`;
+
+      // Quick Comparisons built from real tracked models
+      const topFlagships = models.slice(0, 6);
+      const quickPairs = [];
+      if (topFlagships.length >= 2) quickPairs.push({ label: `${topFlagships[0].developer_slug} vs ${topFlagships[1].developer_slug}`, ids: [topFlagships[0].id, topFlagships[1].id] });
+      const topOpenTwo = popOpen.slice(0, 2);
+      if (topOpenTwo.length === 2) quickPairs.push({ label: `Top Open-Weight Duo`, ids: topOpenTwo.map((m) => m.id) });
+      const topPropTwo = leadProp.slice(0, 2);
+      if (topPropTwo.length === 2) quickPairs.push({ label: `Latest Proprietary Duo`, ids: topPropTwo.map((m) => m.id) });
+      const freeModels = models.filter((m) => m.is_free_tier).slice(0, 3);
+      if (freeModels.length >= 2) quickPairs.push({ label: `Best Free API Tiers`, ids: freeModels.map((m) => m.id) });
+
+      document.getElementById("home-quick-cmp").innerHTML = quickPairs.map((p) =>
+        `<a class="btn btn-sm" href="./pages/compare.html?ids=${encodeURIComponent(p.ids.join(","))}">⇄ ${ModelScope.escapeHtml(p.label)}</a>`
+      ).join("") + `<a class="btn btn-primary btn-sm" href="./pages/compare.html">Custom Comparison →</a>`;
+
+      // Recent updates / sync feed
+      const updates = (summary.recent_updates || []).slice(0, 4);
+      document.getElementById("home-updates-list").innerHTML = updates.length
+        ? updates.map((u) => `
+          <div class="list-row">
+            <div class="list-row-main">
+              <div class="list-row-title">${ModelScope.escapeHtml(u.job_name)}</div>
+              <div class="list-row-sub">Source: ${ModelScope.escapeHtml(u.source_slug || "system")} · +${u.models_added || 0} models · +${u.benchmarks_added || 0} benchmarks</div>
+            </div>
+            <span class="badge ${u.status === "success" ? "badge-emerald" : "badge-amber"}">${ModelScope.escapeHtml((u.started_at || "").slice(0, 10))}</span>
+          </div>`).join("")
+        : `<div class="text-sm text-muted">No recent sync events recorded yet.</div>`;
+
       await loadHomeTable();
     }
 
     async function loadHomeTable() {
-      const res = await ModelScope.apiGet(`/api/models?page_size=10&sort=newest&model_type=${encodeURIComponent(homeType)}`);
-      const tb = document.getElementById("home-models-tbody");
+      const res = await ModelScope.apiGet(`/api/models?page_size=10&sort=newest&hide_variants=true&model_type=${encodeURIComponent(homeType)}`);
       tb.innerHTML = res.items.map((m) => `
         <tr>
-          <td><a href="./pages/model-detail.html?id=${encodeURIComponent(m.id)}" style="font-weight:600">${ModelScope.escapeHtml(m.name)}</a><div class="text-xs mono text-muted">${ModelScope.escapeHtml(m.id)}</div></td>
+          <td class="col-model"><a href="./pages/model-detail.html?id=${encodeURIComponent(m.id)}" style="font-weight:600">${ModelScope.escapeHtml(m.name)}</a><div class="text-xs mono text-muted model-slug">${ModelScope.escapeHtml(m.id)}</div></td>
           <td>${ModelScope.escapeHtml(m.developer_slug)}</td>
           <td><span class="badge ${m.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${m.model_type === "open_weight" ? "Open-Weight" : "Proprietary"}</span></td>
           <td class="num">${ModelScope.formatContext(m.context_window)}</td>
@@ -141,7 +362,7 @@
           <td class="num">${ModelScope.formatPrice(m.output_price_per_1m)}</td>
           <td class="num">${m.best_swebench_verified != null ? `<span class="text-cyan" style="font-weight:600">${ModelScope.formatScore(m.best_swebench_verified)}</span>` : `<span class="badge-na">N/A</span>`}</td>
           <td class="text-secondary text-xs tabular">${ModelScope.escapeHtml(m.release_date || "N/A")}</td>
-        </tr>`).join("") || `<tr><td colspan="8" class="text-muted">No models match this filter.</td></tr>`;
+        </tr>`).join("") || `<tr><td colspan="8" class="empty-state">No models match this filter.</td></tr>`;
     }
 
     document.querySelectorAll("#home-type-filter button").forEach((btn) => {

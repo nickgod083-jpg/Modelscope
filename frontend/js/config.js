@@ -13,7 +13,7 @@
  */
 window.MODELSCOPE_CONFIG = {
   API_BASE: "", 
-    SUPABASE_URL: "https://rcworzpzikpkoonldmlq.supabase.co",
+  SUPABASE_URL: "https://rcworzpzikpkoonldmlq.supabase.co", 
   SUPABASE_ANON_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjd29yenB6aWtwa29vbmxkbWxxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjE0NzAsImV4cCI6MjExMzQzNzQ3MH0.gWmi_w8_IqUjNG6cmvYnk-UXgJocQ-2p4XoOh8z5W1Q",
   USE_SUPABASE_CATALOG: false, // false = ultra-fast Cloudflare static catalog.json; true = query Supabase catalog tables
   PASSWORD_RESET_REDIRECT_URL: "", // Optional override; defaults to current site's /pages/login.html

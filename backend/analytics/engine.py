@@ -31,10 +31,12 @@ QUANT_BYTES_PER_PARAM: dict[str, float] = {
     "FP16": 2.0,
     "BF16": 2.0,
     "FP8": 1.0,
+    "INT8": 1.05,
     "Q8_0": 1.08,
     "Q6_K": 0.82,
     "Q5_K_M": 0.70,
     "Q4_K_M": 0.58,
+    "INT4": 0.52,
     "Q3_K_M": 0.48,
     "Q2_K": 0.38,
 }
@@ -142,6 +144,7 @@ def estimate_local_vram_gb(
     context_tokens: int = 8192,
     overhead_gb: float = 1.2,
     kv_precision_bytes: float = 2.0,
+    batch_size: int = 1,
 ) -> dict[str, Any]:
     """
     Estimate VRAM requirements for running an open-weight model locally.
@@ -151,14 +154,15 @@ def estimate_local_vram_gb(
         raise ValueError("total_params_b must be positive")
     quant_key = quantization.upper()
     bpp = QUANT_BYTES_PER_PARAM.get(quant_key, QUANT_BYTES_PER_PARAM["Q4_K_M"])
+    bs = max(1, min(128, int(batch_size or 1)))
     weights_gb = total_params_b * bpp
 
-    # Approximate KV cache scaling proportional to sqrt-adjusted model size + context length
-    # Baseline calibrated roughly against 7B (~0.5 GB / 4K ctx FP16) to 70B (~2.5 GB / 4K ctx FP16)
+    # Approximate KV cache scaling proportional to sqrt-adjusted model size + context length * batch size
     kv_factor = max(0.08, (total_params_b / 7.0) ** 0.55)
-    kv_cache_gb = (context_tokens / 4096.0) * 0.48 * kv_factor * (kv_precision_bytes / 2.0)
+    kv_cache_gb = (context_tokens / 4096.0) * 0.48 * kv_factor * (kv_precision_bytes / 2.0) * bs
+    effective_overhead_gb = overhead_gb + max(0.0, (bs - 1) * 0.12)
 
-    total_vram_gb = round(weights_gb + kv_cache_gb + overhead_gb, 2)
+    total_vram_gb = round(weights_gb + kv_cache_gb + effective_overhead_gb, 2)
     recommended_ram_gb = round(max(16.0, total_vram_gb * 1.25), 1)
     download_size_gb = round(weights_gb * 1.03, 2)
 
@@ -177,9 +181,10 @@ def estimate_local_vram_gb(
         "total_params_b": total_params_b,
         "quantization": quant_key,
         "context_tokens": context_tokens,
+        "batch_size": bs,
         "weights_gb": round(weights_gb, 2),
         "kv_cache_gb": round(kv_cache_gb, 2),
-        "overhead_gb": round(overhead_gb, 2),
+        "overhead_gb": round(effective_overhead_gb, 2),
         "estimated_vram_gb": total_vram_gb,
         "estimated_download_gb": download_size_gb,
         "recommended_system_ram_gb": recommended_ram_gb,

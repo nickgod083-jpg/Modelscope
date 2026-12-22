@@ -23,6 +23,8 @@ from backend.services.sqlite_store import SQLiteStore, verify_session_token
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("application/json", ".json")
+mimetypes.add_type("text/markdown; charset=utf-8", ".md")
 
 
 def make_handler(store: SQLiteStore, frontend_dir: Path):
@@ -146,7 +148,8 @@ def make_handler(store: SQLiteStore, frontend_dir: Path):
                     params_b = float(qval("params_b", "32") or "32")
                     quant = qval("quant", "Q4_K_M")
                     context = int(qval("context", "8192") or "8192")
-                    return self._send_json({"estimate": estimate_local_vram_gb(params_b, quant, context)})
+                    batch_size = int(qval("batch_size", "1") or "1")
+                    return self._send_json({"estimate": estimate_local_vram_gb(params_b, quant, context, batch_size=batch_size)})
 
                 if path == "/api/releases":
                     return self._send_json(store.list_models(sort="newest", page=1, page_size=int(qval("page_size", "25") or "25")))
@@ -178,6 +181,12 @@ def make_handler(store: SQLiteStore, frontend_dir: Path):
                 if not target.exists():
                     return self._send_json({"detail": "Not found"}, 404)
                 ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+                if target.name in ("llms.txt", "llms-full.txt"):
+                    ctype = "text/markdown; charset=utf-8"
+                elif target.suffix == ".json":
+                    ctype = "application/json; charset=utf-8"
+                elif target.suffix == ".xml":
+                    ctype = "application/xml; charset=utf-8"
                 content = target.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)

@@ -469,3 +469,31 @@ create policy "saved_comparisons_delete" on public.saved_comparisons for delete 
 create policy "watchlists_own" on public.watchlists for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "notifications_own" on public.notifications for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "recently_viewed_own" on public.recently_viewed for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ============================================================================
+-- EXPLICIT LEAST-PRIVILEGE GRANTS (Required on Supabase 2025-2026 projects;
+-- RLS policies above continue enforcing strict row-level isolation)
+-- ============================================================================
+grant usage on schema public to anon, authenticated, service_role;
+
+grant select on public.developers, public.providers, public.data_sources,
+    public.models, public.model_versions, public.specifications, public.pricing,
+    public.benchmarks, public.benchmark_results, public.hardware_configurations,
+    public.efficiency_measurements, public.historical_snapshots, public.update_history
+    to anon;
+
+grant select, insert, update, delete on public.developers, public.providers,
+    public.data_sources, public.models, public.model_versions, public.specifications,
+    public.pricing, public.benchmarks, public.benchmark_results,
+    public.hardware_configurations, public.efficiency_measurements,
+    public.historical_snapshots, public.update_history
+    to authenticated;
+
+grant select, update on public.users to authenticated;
+grant select, insert, update, delete on public.saved_models, public.saved_comparisons,
+    public.watchlists, public.notifications, public.recently_viewed
+    to authenticated;
+
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on function public.is_admin() to anon, authenticated, service_role;

@@ -3,50 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Benchmark Explorer — ModelScope</title>
+  <title>Modelscope</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg?v=2">
+  <meta name="description" content="Explore separated SWE-bench leaderboards (Verified, Lite, Test, Multilingual, Multimodal) with interactive charts, provenance tracking, and honest benchmark taxonomy.">
+  <link rel="canonical" href="https://modelscope.pages.dev/pages/benchmarks.html">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
   <header id="site-header"></header>
-  <main class="container">
+  <main class="container" id="main-content">
     <div class="page-header">
       <div>
         <h1>Benchmark Explorer &amp; Leaderboards</h1>
-        <p>Strict separation of benchmark splits, evaluation methodologies, and provenance (Independent Verified vs Community). Missing scores are never coerced to 0.</p>
+        <p>Strict separation of benchmark splits, evaluation dates, and provenance (Independent Verified vs Community). Missing scores are never coerced to 0 or combined across incompatible tests.</p>
       </div>
+      <button class="btn btn-sm" id="btn-export-bench">Export CSV</button>
     </div>
 
     <div class="flex gap-2 flex-wrap mb-4" id="bench-pills"></div>
 
     <div class="card mb-4" id="bench-meta-card">
-      <div class="card-title">Methodology &amp; Provenance Notes</div>
-      <p class="card-sub" id="bench-meta-text" style="margin-bottom:0">Select a benchmark above.</p>
+      <div class="flex-between flex-wrap gap-2">
+        <div class="card-title">Methodology &amp; Provenance Notes</div>
+        <span class="badge badge-cyan" id="bench-split-count">—</span>
+      </div>
+      <p class="card-sub" id="bench-meta-text" style="margin-bottom:0">Select a benchmark split above.</p>
     </div>
 
     <div class="filter-bar">
-      <input class="input" id="b-q" type="search" placeholder="Search model or org...">
-      <select class="select" id="b-prov">
+      <input class="input" id="b-q" type="search" placeholder="Search model, org, or harness..." aria-label="Search benchmark submissions">
+      <select class="select" id="b-prov" aria-label="Provenance">
         <option value="">All Provenance</option>
         <option value="independent">Independent (Checked)</option>
         <option value="community">Community / Unchecked</option>
       </select>
-      <select class="select" id="b-type">
+      <select class="select" id="b-type" aria-label="Model type">
         <option value="">All Model Types</option>
         <option value="open_weight">Open-Weight</option>
         <option value="proprietary">Proprietary</option>
       </select>
     </div>
 
-    <div class="chart-card mb-6">
+    <div class="chart-card mb-6" id="bc-main">
       <div class="card-title" id="b-chart-title">Top Leaderboard Submissions</div>
-      <div class="card-sub">Cyan = Independently Verified • Indigo = Community Submitted</div>
-      <div class="chart-wrap"><canvas id="bench-chart"></canvas></div>
+      <div class="card-sub">Switch between Horizontal Bar, Vertical Bar, Line, Timeline, Pie/Donut (Open vs Prop share)</div>
+      <div class="chart-wrap"><canvas></canvas></div>
       <div id="bench-chart-footer"></div>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap mb-6">
       <table>
         <thead><tr>
           <th>#</th><th>Model</th><th>Organization</th><th>Type</th>
@@ -55,30 +62,77 @@
         <tbody id="bench-tbody"></tbody>
       </table>
     </div>
+
+    <div class="card">
+      <div class="card-title mb-2">Benchmark Taxonomy &amp; Feed Status (Zero Fabrication Policy)</div>
+      <p class="card-sub">We only ingest scores from verified, freely accessible public JSON sources. Benchmarks below marked <em>Awaiting Feed</em> display <strong>N/A</strong> until a reliable public API/JSON source is integrated.</p>
+      <div class="grid grid-3">
+        <details class="ms-details" open><summary>Coding &amp; Agentic</summary><div class="ms-details-body">
+          <div class="mb-2"><span class="badge badge-emerald">LIVE</span> SWE-bench Verified, Lite, Full Test, Multilingual, Multimodal</div>
+          <div><span class="badge">N/A</span> SWE-bench Pro, LiveCodeBench, HumanEval, MBPP, Terminal-Bench, Codeforces</div>
+        </div></details>
+        <details class="ms-details"><summary>Intelligence, Reasoning &amp; Math</summary><div class="ms-details-body">
+          <div><span class="badge">N/A</span> Artificial Analysis Intelligence Index, GPQA Diamond, MMLU, MMLU-Pro, Humanity's Last Exam, ARC-AGI, AIME, LiveBench, MATH, GSM8K</div>
+        </div></details>
+        <details class="ms-details"><summary>Multimodal &amp; Speed/Efficiency</summary><div class="ms-details-body">
+          <div><span class="badge">N/A</span> MMMU, MathVista, Video/Image/Audio evals, TTFT (ms), Output tok/s, Latency, Cost per task</div>
+        </div></details>
+      </div>
+    </div>
   </main>
 
   <footer id="site-footer"></footer>
   <script src="../js/config.js"></script>
   <script src="../js/api.js"></script>
+  <script src="../js/charts.js"></script>
   <script>
     ModelScope.renderShell("benchmarks");
-    let activeBench = "swe-bench-verified";
-    let bChart = null;
+    let activeBench = new URLSearchParams(window.location.search).get("benchmark") || "swe-bench-verified";
+    let lastItems = [];
+    let chartCtrl = null;
+    let activeMeta = null;
+
+    function setupChart() {
+      chartCtrl = ModelScopeCharts.createInteractiveChart({
+        mountId: "bc-main",
+        types: ["horizontalBar", "bar", "line", "timeline", "donut"],
+        defaultType: "horizontalBar",
+        filename: `modelscope-${activeBench}`,
+        source: "SWE-bench Official Leaderboard",
+        unit: "%",
+        getData: () => {
+          const type = chartCtrl?.getType();
+          if (type === "donut") {
+            const ow = lastItems.filter((x) => x.is_open_weight).length;
+            const pr = lastItems.length - ow;
+            return { labels: ["Open-Weight", "Proprietary"], datasets: [{ label: "Submissions", data: [ow, pr] }] };
+          }
+          const top = lastItems.filter((x) => x.score != null).slice(0, 14);
+          if (type === "timeline") {
+            const dated = top.filter((x) => x.evaluation_date).sort((a, b) => a.evaluation_date.localeCompare(b.evaluation_date));
+            return { labels: dated.map((t) => `${t.evaluation_date} (${t.model_name_raw.slice(0, 10)})`), datasets: [{ label: "Score (%)", data: dated.map((t) => t.score), color: "#FF3A26" }] };
+          }
+          return {
+            labels: top.map((t) => t.model_name_raw.slice(0, 24)),
+            datasets: [{ label: activeMeta?.name || "Score (%)", data: top.map((t) => t.score), colors: top.map((t) => t.provenance === "independent" ? "#FF3A26" : "#D4D4D4") }],
+          };
+        },
+      });
+    }
 
     async function loadPills() {
       const res = await ModelScope.apiGet("/api/benchmarks");
+      const items = res.items || [];
+      if (!items.some((b) => b.id === activeBench) && items.length) activeBench = items[0].id;
       const wrap = document.getElementById("bench-pills");
-      wrap.innerHTML = (res.items || []).map((b) =>
-        `<button class="btn btn-sm ${b.id === activeBench ? "btn-primary" : ""}" data-bid="${ModelScope.escapeHtml(b.id)}">${ModelScope.escapeHtml(b.name)} (${b.result_count})</button>`
-      ).join("");
-      wrap.querySelectorAll("[data-bid]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeBench = btn.dataset.bid;
-          wrap.querySelectorAll("button").forEach((x) => x.classList.remove("btn-primary"));
-          btn.classList.add("btn-primary");
-          loadBoard();
-        });
-      });
+      wrap.innerHTML = items.map((b) => `<button class="btn btn-sm ${b.id === activeBench ? "btn-primary" : ""}" data-bid="${ModelScope.escapeHtml(b.id)}">${ModelScope.escapeHtml(b.name)} (${b.result_count})</button>`).join("");
+      wrap.querySelectorAll("[data-bid]").forEach((btn) => btn.addEventListener("click", () => {
+        activeBench = btn.dataset.bid;
+        window.history.replaceState({}, "", `${window.location.pathname}?benchmark=${encodeURIComponent(activeBench)}`);
+        wrap.querySelectorAll("button").forEach((x) => x.classList.remove("btn-primary"));
+        btn.classList.add("btn-primary");
+        loadBoard();
+      }));
     }
 
     async function loadBoard() {
@@ -87,46 +141,37 @@
         provenance: document.getElementById("b-prov").value,
         model_type: document.getElementById("b-type").value,
         q: document.getElementById("b-q").value.trim(),
-        limit: "100",
+        limit: "200",
       });
       const data = await ModelScope.apiGet(`/api/leaderboards?${qs}`);
-      const b = data.benchmark;
-      if (b) {
-        document.getElementById("bench-meta-text").textContent = `${b.name} — Version: ${b.version} | Provider: ${b.evaluation_provider} | Methodology: ${b.methodology}`;
-        document.getElementById("b-chart-title").textContent = `${b.name} — Top Submissions`;
-        document.getElementById("bench-chart-footer").innerHTML = ModelScope.renderChartFooter(b.evaluation_provider, b.unit || "%", (data.results[0]?.evaluation_date || "N/A"));
+      activeMeta = data.benchmark;
+      lastItems = data.results || [];
+      document.getElementById("bench-split-count").textContent = `${lastItems.length} submissions`;
+      if (activeMeta) {
+        document.getElementById("bench-meta-text").textContent = `${activeMeta.name} — Version: ${activeMeta.version} | Provider: ${activeMeta.evaluation_provider} | Methodology: ${activeMeta.methodology}`;
+        document.getElementById("b-chart-title").textContent = `${activeMeta.name} — Top Submissions`;
+        document.getElementById("bench-chart-footer").innerHTML = ModelScope.renderChartFooter(activeMeta.evaluation_provider, activeMeta.unit || "%", (lastItems[0]?.evaluation_date || "N/A"));
       }
-
-      const items = data.results || [];
-      document.getElementById("bench-tbody").innerHTML = items.map((r) => `
+      document.getElementById("bench-tbody").innerHTML = lastItems.map((r, i) => `
         <tr>
-          <td class="tabular text-muted">${r.rank ?? "—"}</td>
-          <td style="font-weight:600">${ModelScope.escapeHtml(r.model_name_raw)}</td>
+          <td class="tabular text-muted">${r.rank ?? (i + 1)}</td>
+          <td style="font-weight:600">${r.model_id ? `<a class="text-cyan" href="./model-detail.html?id=${encodeURIComponent(r.model_id)}">${ModelScope.escapeHtml(r.model_name_raw)}</a>` : ModelScope.escapeHtml(r.model_name_raw)}</td>
           <td>${ModelScope.escapeHtml(r.model_org || "N/A")}</td>
           <td><span class="badge ${r.is_open_weight ? "badge-emerald" : "badge-indigo"}">${r.is_open_weight ? "Open" : "Prop"}</span></td>
-          <td>${r.score != null ? `<div class="score-bar"><div class="score-track"><div class="score-fill" style="width:${Math.min(100, r.score)}%"></div></div><strong class="tabular">${r.score.toFixed(1)}%</strong></div>` : `<span class="badge-na">N/A</span>`}</td>
+          <td title="Source: ${ModelScope.escapeHtml(r.source_name || "SWE-bench")} · Evaluated: ${ModelScope.escapeHtml(r.evaluation_date || "N/A")}">${r.score != null ? `<div class="score-bar"><div class="score-track"><div class="score-fill" style="width:${Math.min(100, r.score)}%"></div></div><strong class="tabular">${Number(r.score).toFixed(1)}%</strong></div>` : `<span class="badge-na">N/A</span>`}</td>
           <td><span class="badge ${r.provenance === "independent" ? "badge-cyan" : "badge-amber"}">${ModelScope.escapeHtml(r.provenance)}</span></td>
           <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml(r.evaluation_date || "N/A")}</td>
           <td class="text-xs text-muted">${ModelScope.escapeHtml(r.agent_harness || "—")}</td>
-          <td>${r.source_url ? `<a href="${ModelScope.escapeHtml(r.source_url)}" target="_blank" rel="noopener" class="text-cyan text-xs">Link ↗</a>` : "—"}</td>
-        </tr>`).join("") || `<tr><td colspan="9" class="text-muted">No benchmark results match the selected filters.</td></tr>`;
-
-      const top = items.filter((x) => x.score != null).slice(0, 12);
-      if (window.Chart) {
-        if (bChart) bChart.destroy();
-        bChart = new Chart(document.getElementById("bench-chart"), {
-          type: "bar",
-          data: {
-            labels: top.map((t) => t.model_name_raw.slice(0, 24)),
-            datasets: [{ label: "Score (%)", data: top.map((t) => t.score), backgroundColor: top.map((t) => t.provenance === "independent" ? "#22d3ee" : "#818cf8"), borderRadius: 4 }],
-          },
-          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
-        });
-      }
+          <td>${r.source_url ? `<a href="${ModelScope.escapeHtml(r.source_url)}" target="_blank" rel="noopener noreferrer" class="text-cyan text-xs">Link ↗</a>` : "—"}</td>
+        </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No benchmark results match the selected filters.</td></tr>`;
+      chartCtrl?.refresh();
     }
 
+    document.getElementById("btn-export-bench").addEventListener("click", () => {
+      ModelScope.exportCsv(`modelscope-${activeBench}.csv`, ["Rank", "Model", "Org", "Open Weight", "Score (%)", "Provenance", "Eval Date", "Harness", "Source URL"], lastItems.map((r, i) => [r.rank ?? (i + 1), r.model_name_raw, r.model_org ?? "N/A", r.is_open_weight ? "Yes" : "No", r.score ?? "N/A", r.provenance, r.evaluation_date ?? "N/A", r.agent_harness ?? "N/A", r.source_url ?? "N/A"]));
+    });
     ["b-q", "b-prov", "b-type"].forEach((id) => document.getElementById(id).addEventListener(id === "b-q" ? "input" : "change", loadBoard));
-    window.addEventListener("load", async () => { await loadPills(); await loadBoard(); });
+    window.addEventListener("load", async () => { await loadPills(); setupChart(); await loadBoard(); });
   </script>
 </body>
 </html>

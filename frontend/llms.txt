@@ -1,0 +1,28 @@
+# ModelScope
+
+> ModelScope is a free, zero-cost AI model intelligence and comparison platform tracking 500+ proprietary and open-weight AI models with verified public data from OpenRouter, Hugging Face Hub, and SWE-bench.
+
+Missing benchmark scores, speeds, latencies, and electricity costs are always displayed as N/A and never coerced to zero or fabricated. Public data is refreshed periodically via scheduled GitHub Actions workflows (every 12 hours for models and pricing, daily for benchmarks and reconciliation, weekly for quality checks). All user accounts and personal watchlists are isolated with Supabase Row-Level Security (RLS).
+
+## Core Pages
+
+- [Homepage](https://modelscope.pages.dev/): Platform overview, live KPI counts, latest releases, popular open-weight models, leading proprietary models, benchmark highlights, and quick comparisons.
+- [Model Catalogue](https://modelscope.pages.dev/pages/models.html): Searchable and filterable directory of 500+ AI models with filters for developer, type, category, architecture, parameters, context window, modalities, license, pricing, capabilities, and variant visibility.
+- [Model Finder](https://modelscope.pages.dev/pages/finder.html): Natural-language requirement matcher recommending real tracked models based on VRAM budget, use case, pricing, and context length with transparent explanations.
+- [Model Comparison Matrix](https://modelscope.pages.dev/pages/compare.html): Side-by-side comparison of 2 to 5 AI models with table and interactive multi-chart views, difference highlighting, shareable URLs, and CSV export.
+- [Intelligence Dashboard](https://modelscope.pages.dev/pages/dashboard.html): Interactive analytics with selectable chart types covering release velocity, benchmark leaders, median pricing, provider activity, and open-weight vs proprietary distribution.
+- [Benchmark Explorer](https://modelscope.pages.dev/pages/benchmarks.html): Separated public SWE-bench leaderboards (Verified, Lite, Full Test, Multilingual, Multimodal) with independent vs community provenance and evaluation dates.
+- [Pricing & Value Explorer](https://modelscope.pages.dev/pages/pricing.html): Cloud API token pricing per 1M tokens from OpenRouter with transparent 3:1 blended pricing formula, scatter/bubble/bar visualizations, and append-only price change tracking.
+- [VRAM & Hardware Estimator](https://modelscope.pages.dev/pages/efficiency.html): Local self-hosted GPU memory estimator supporting FP16, BF16, FP8, INT8, Q8_0, Q6_K, Q5_K_M, Q4_K_M, INT4, Q3_K_M, and Q2_K quantizations, context lengths, and batch sizes.
+
+## Machine-Readable Data & Discovery
+
+- [Public Catalog JSON](https://modelscope.pages.dev/data/catalog.json): Periodically updated JSON snapshot containing tracked models, specifications, pricing, benchmarks, separated leaderboards, and summary analytics.
+- [XML Sitemap](https://modelscope.pages.dev/sitemap.xml): Search-engine sitemap listing core pages and shareable model detail URLs.
+- [ARD Manifest](https://modelscope.pages.dev/.well-known/ard.json): Agentic Resource Discovery (ARD v1.0) JSON-LD manifest describing ModelScope resources for AI agents.
+- [Extended Reference](https://modelscope.pages.dev/llms-full.txt): Detailed methodology, data sources, transparency guarantees, and schema notes for AI assistants.
+
+## Optional
+
+- [Robots Policy](https://modelscope.pages.dev/robots.txt): Crawler directives and Agentmap reference.
+- [Model Detail Pattern](https://modelscope.pages.dev/pages/model-detail.html): Individual model profiles accessed via `?id=<provider>/<model-slug>`.

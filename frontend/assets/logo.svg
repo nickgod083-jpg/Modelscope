@@ -1,5 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
-  <rect width="36" height="36" rx="9" fill="#22D3EE" fill-opacity="0.12" stroke="#22D3EE" stroke-opacity="0.38" stroke-width="1.5"/>
-  <path d="M18 8L27 24H9L18 8Z" stroke="#22D3EE" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M18 14L22.5 22H13.5L18 14Z" fill="#818CF8" fill-opacity="0.45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="msArcTop" x1="18" y1="28" x2="96" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8A1208"/>
+      <stop offset="32%" stop-color="#FF3A26"/>
+      <stop offset="52%" stop-color="#FFFFFF"/>
+      <stop offset="72%" stop-color="#FF3A26"/>
+      <stop offset="100%" stop-color="#7A0F06"/>
+    </linearGradient>
+    <linearGradient id="msArcBot" x1="102" y1="92" x2="24" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8A1208"/>
+      <stop offset="34%" stop-color="#FF3A26"/>
+      <stop offset="54%" stop-color="#FFFFFF"/>
+      <stop offset="74%" stop-color="#FF3A26"/>
+      <stop offset="100%" stop-color="#7A0F06"/>
+    </linearGradient>
+    <linearGradient id="msStarLight" x1="28" y1="26" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F5D0C9"/>
+      <stop offset="100%" stop-color="#FF3A26"/>
+    </linearGradient>
+    <linearGradient id="msStarRed" x1="36" y1="68" x2="90" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A1308"/>
+      <stop offset="48%" stop-color="#FF3A26"/>
+      <stop offset="100%" stop-color="#FF8A78"/>
+    </linearGradient>
+    <radialGradient id="msCoreGlow" cx="60" cy="60" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="32%" stop-color="#FF3A26" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FF3A26" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="msGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Soft ambient core glow -->
+  <circle cx="60" cy="60" r="28" fill="url(#msCoreGlow)"/>
+
+  <!-- Sweeping broken outer orbital arcs -->
+  <g filter="url(#msGlow)">
+    <path d="M18 70C13 42 32 16 60 15C76 14.5 91 21 100 33C90 22.5 76 18 60 18.5C35 19.5 19 42 18 70Z" fill="url(#msArcTop)"/>
+    <path d="M102 50C107 78 88 104 60 105C44 105.5 29 99 20 87C30 97.5 44 102 60 101.5C85 100.5 101 78 102 50Z" fill="url(#msArcBot)"/>
+  </g>
+
+  <!-- Inner thin broken red ring -->
+  <circle cx="60" cy="60" r="24" stroke="#FF3A26" stroke-width="1.6" stroke-opacity="0.85" stroke-dasharray="28 10"/>
+
+  <!-- Central 4-point faceted compass star -->
+  <path d="M60 22C62.5 44 74 55.5 98 60C74 58.2 62.5 47 60 22Z" fill="url(#msStarLight)"/>
+  <path d="M60 22C57.5 44 46 55.5 22 60C46 58.2 57.5 47 60 22Z" fill="url(#msStarLight)" opacity="0.96"/>
+  <path d="M60 98C57.5 76 46 64.5 22 60C46 61.8 57.5 73 60 98Z" fill="url(#msStarRed)"/>
+  <path d="M60 98C62.5 76 74 64.5 98 60C74 61.8 62.5 73 60 98Z" fill="url(#msStarRed)" opacity="0.94"/>
+
+  <!-- Crisp beveled inner star cutout highlight -->
+  <path d="M60 26L65.2 54.8L94 60L65.2 65.2L60 94L54.8 65.2L26 60L54.8 54.8Z" fill="#000000" fill-opacity="0.48"/>
+  <path d="M60 22C62 45 72 56 98 60C72 64 62 75 60 98C58 75 48 64 22 60C48 56 58 45 60 22Z" stroke="url(#msStarLight)" stroke-width="1.2" stroke-linejoin="round" fill="none"/>
+
+  <!-- Blazing center spark -->
+  <path d="M60 47L63.1 56.9L73 60L63.1 63.1L60 73L56.9 63.1L47 60L56.9 56.9Z" fill="#FFFFFF" filter="url(#msGlow)"/>
+
+  <!-- North & South cardinal diamond pips -->
+  <path d="M60 11L62.2 15.2L60 19.5L57.8 15.2Z" fill="#FF3A26"/>
+  <path d="M60 100.5L62.2 104.8L60 109L57.8 104.8Z" fill="#FF3A26"/>
+  <circle cx="60" cy="15.2" r="0.9" fill="#FFFFFF"/>
+  <circle cx="60" cy="104.8" r="0.9" fill="#FFFFFF"/>
 </svg>

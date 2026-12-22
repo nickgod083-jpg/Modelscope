@@ -1,0 +1,43 @@
+# ModelScope — Extended Reference (llms-full.txt)
+
+> Comprehensive machine-readable overview of ModelScope's architecture, data sources, analytics methodology, and honest reporting policies.
+
+ModelScope ("Understand. Compare. Discover the Intelligence Behind AI.") is hosted on Cloudflare Pages Free at https://modelscope.pages.dev/ with optional user accounts backed by Supabase Free (PostgreSQL + Auth + RLS) and scheduled data updates via GitHub Actions.
+
+## Primary Public Data Sources
+
+1. OpenRouter Public Models API (`https://openrouter.ai/api/v1/models`): Hosted model catalog, context windows, max output tokens, input/output modalities, capability flags (`tool_calling`, `structured_output`, `reasoning_mode`), and USD per 1M token pricing.
+2. Hugging Face Hub Public API (`https://huggingface.co/api/models`): Open-weight model metadata, license tags, GGUF availability, download counts, likes, and repository links.
+3. SWE-bench Official Leaderboard (`https://raw.githubusercontent.com/SWE-bench/swe-bench.github.io/master/data/leaderboards.json`): Public coding evaluation results kept strictly separated by split (Verified, Lite, Full Test, Multilingual, Multimodal).
+
+## Strict Accuracy & Anti-Fabrication Guarantees
+
+- Missing benchmark scores, parameter counts, throughput (tokens/sec), TTFT latency, and electricity costs are always represented as `null` / `N/A`, never coerced to `0`.
+- Blended API pricing uses the explicit 3:1 formula: `(3 * input_price_per_1m + 1 * output_price_per_1m) / 4`.
+- Percentage price changes are computed only when pricing units and conditions match identically and baseline price is non-zero.
+- Benchmark splits are never mixed or combined into a single composite ranking.
+- Data is collected periodically (not falsely advertised as real-time streaming). Each run records `generated_at` / `last_updated` timestamps.
+- Local VRAM estimates are clearly labeled engineering approximations (weights + context/batch-scaled KV cache + runtime overhead), distinct from measured benchmarks.
+
+## Supported Interactive Tools
+
+- **Global Search (`Ctrl+K` / `/`):** Client-side multi-entity search across models, developers, architectures, benchmarks, and categories. Searches never leave the browser.
+- **Model Finder (`/pages/finder.html`):** Rule-based requirement matcher evaluating natural-language queries (VRAM limit, coding/reasoning/vision/agentic use case, price ceiling, context length, open-weight preference) against real tracked catalog specs.
+- **Multi-Chart Analytics Engine (`/js/charts.js`):** Supports Line, Area, Bar, Horizontal Bar, Grouped Bar, Stacked Bar, Scatter, Bubble, Radar, Pie, Donut, Heatmap, and Timeline visualizations with PNG download and CSV export.
+- **Model Comparison (`/pages/compare.html`):** Compares 2 to 5 models side by side across table and graphical views with difference highlighting and shareable `?ids=` URLs.
+- **VRAM Estimator (`/pages/efficiency.html`):** Evaluates FP16, BF16, FP8, INT8, Q8_0, Q6_K, Q5_K_M, Q4_K_M, INT4, Q3_K_M, and Q2_K across 2K–128K context, batch sizes 1–32, and reference GPUs (8 GB to 80 GB, including 2× T4 32 GB).
+
+## Public JSON Snapshot Structure (`/data/catalog.json`)
+
+- `generated_at`: ISO-8601 UTC timestamp of snapshot export.
+- `summary`: Dashboard KPIs, price medians, monthly release velocity, top coding submissions, developers, collector sources, recent update logs, and free-tier quota status.
+- `models`: Array of approved model objects containing identifiers, developer, type, inferred categories, specifications, modalities, capabilities, pricing, license, official links, and matched benchmark scores.
+- `benchmarks`: Array of benchmark split definitions with version, methodology, provider, and result counts.
+- `leaderboards`: Map of benchmark ID to ranked submission arrays with provenance (`independent` vs `community`), evaluation date, agent harness, and source URL.
+- `pricing`: Summary medians, priced model array, append-only `recent_changes`, and explicit formula assumptions.
+
+## Privacy & Security
+
+- Zero paid tracking, zero third-party analytics scripts, zero stored search history.
+- Only the public Supabase `anon` key is present in client configuration; `service_role` keys are restricted strictly to GitHub Actions secrets and blocked client-side.
+- Private user data (`saved_models`, `saved_comparisons`, `watchlists`, `notifications`, `recently_viewed`) is isolated by PostgreSQL Row-Level Security (`auth.uid() = user_id`).

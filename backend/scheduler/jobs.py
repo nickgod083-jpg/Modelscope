@@ -190,11 +190,46 @@ def _fetch_all_approved_models(store: SQLiteStore) -> list[dict]:
     return all_items
 
 
+def export_sitemap(models: list[dict], site_origin: str = "https://modelscope.pages.dev") -> int:
+    """Generate sitemap.xml with all public pages and shareable model detail URLs."""
+    from urllib.parse import quote
+    from xml.sax.saxutils import escape as xml_escape
+
+    today = _now()[:10]
+    static_urls = [
+        ("/", "daily", "1.0"),
+        ("/pages/models.html", "daily", "0.9"),
+        ("/pages/finder.html", "weekly", "0.8"),
+        ("/pages/compare.html", "weekly", "0.8"),
+        ("/pages/dashboard.html", "daily", "0.8"),
+        ("/pages/benchmarks.html", "daily", "0.8"),
+        ("/pages/pricing.html", "daily", "0.8"),
+        ("/pages/efficiency.html", "weekly", "0.7"),
+    ]
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for path, freq, prio in static_urls:
+        lines.append(f"  <url><loc>{xml_escape(site_origin + path)}</loc><lastmod>{today}</lastmod><changefreq>{freq}</changefreq><priority>{prio}</priority></url>")
+    for m in models:
+        mid = str(m.get("id") or "").strip()
+        if not mid or mid.endswith((":batch", ":tee")):
+            continue
+        loc = f"{site_origin}/pages/model-detail.html?id={quote(mid, safe='')}"
+        lastmod = str(m.get("updated_at") or today)[:10]
+        lines.append(f"  <url><loc>{xml_escape(loc)}</loc><lastmod>{xml_escape(lastmod)}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>")
+    lines.append("</urlset>\n")
+    (FRONTEND_DATA_DIR.parent / "sitemap.xml").write_text("\n".join(lines), encoding="utf-8")
+    return len(lines) - 3
+
+
 def export_static_catalog(store: SQLiteStore) -> dict:
-    """Export complete static JSON snapshot for Cloudflare Pages Free frontend."""
+    """Export complete static JSON snapshot + sitemap.xml for Cloudflare Pages Free."""
     FRONTEND_DATA_DIR.mkdir(parents=True, exist_ok=True)
     summary = store.get_dashboard_summary()
     all_models = _fetch_all_approved_models(store)
+    for m in all_models:
+        raw_url = str(m.get("official_url") or "")
+        if raw_url and not raw_url.startswith(("http://", "https://")) and m.get("source_slug") == "openrouter":
+            m["official_url"] = f"https://openrouter.ai/{m['id']}"
     benchmarks = store.get_benchmarks()
     leaderboards = {b["id"]: store.get_leaderboard(b["id"], limit=200) for b in benchmarks}
     pricing = store.get_pricing_overview()
@@ -207,7 +242,8 @@ def export_static_catalog(store: SQLiteStore) -> dict:
         "pricing": pricing,
     }
     (FRONTEND_DATA_DIR / "catalog.json").write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
-    return {"exported_models": len(all_models), "exported_benchmarks": len(benchmarks)}
+    sitemap_urls = export_sitemap(all_models)
+    return {"exported_models": len(all_models), "exported_benchmarks": len(benchmarks), "sitemap_urls": sitemap_urls}
 
 
 def _build_name_lookup(conn) -> dict[str, str]:

@@ -3,59 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Intelligence Dashboard — ModelScope</title>
+  <title>Modelscope</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg?v=2">
+  <meta name="description" content="Interactive AI model intelligence dashboard with 13 selectable chart types: release velocity, benchmark leaders, pricing medians, provider activity, and heatmaps.">
+  <link rel="canonical" href="https://modelscope.pages.dev/pages/dashboard.html">
+  <link rel="ard" href="/.well-known/ard.json">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
   <header id="site-header"></header>
-  <main class="container">
+  <main class="container" id="main-content">
     <div class="page-header">
       <div>
         <h1>Intelligence Dashboard</h1>
-        <p>Live overview of tracked proprietary and open-weight AI models, release velocity, verified SWE-bench performance, token pricing, and free-tier health.</p>
+        <p>Real-data analytics with selectable chart types, PNG/CSV export, time ranges, and customizable cards. Data collected periodically — timestamps shown honestly.</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex gap-2 flex-wrap">
         <span class="badge badge-emerald" id="quota-badge">Free Tier: Safe</span>
         <span class="badge" id="sync-badge">Last Updated: —</span>
       </div>
     </div>
 
-    <div class="grid grid-6 mb-6">
-      <div class="kpi-card"><div class="kpi-label">Total Models</div><div class="kpi-value" id="d-total">—</div><div class="kpi-meta">Registry count</div></div>
+    <div class="grid grid-6 mb-6 fade-in">
+      <div class="kpi-card"><div class="kpi-label">Total Models</div><div class="kpi-value" id="d-total">—</div><div class="kpi-meta" id="d-new-week">New (7d): —</div></div>
+      <div class="kpi-card"><div class="kpi-label">Developers</div><div class="kpi-value" id="d-devs">—</div><div class="kpi-meta">Unique organizations</div></div>
       <div class="kpi-card"><div class="kpi-label">Open-Weight</div><div class="kpi-value text-emerald" id="d-open">—</div><div class="kpi-meta" id="d-open-pct">—</div></div>
       <div class="kpi-card"><div class="kpi-label">Proprietary</div><div class="kpi-value text-cyan" id="d-prop">—</div><div class="kpi-meta">Cloud API models</div></div>
-      <div class="kpi-card"><div class="kpi-label">Free API Tier</div><div class="kpi-value" id="d-free">—</div><div class="kpi-meta">$0 token endpoints</div></div>
       <div class="kpi-card"><div class="kpi-label">Coding Leader</div><div class="kpi-value text-cyan" id="d-leader-score">—</div><div class="kpi-meta" id="d-leader-name">SWE-bench Verified</div></div>
       <div class="kpi-card"><div class="kpi-label">Bench Results</div><div class="kpi-value" id="d-benches">—</div><div class="kpi-meta">5 separate splits</div></div>
     </div>
 
+    <div class="dash-customize">
+      <strong style="color:var(--text-primary)">Customize Charts:</strong>
+      <label><input type="checkbox" data-card="dc-releases" checked> Release Timeline</label>
+      <label><input type="checkbox" data-card="dc-coding" checked> Coding Leaders</label>
+      <label><input type="checkbox" data-card="dc-price" checked> Pricing Median</label>
+      <label><input type="checkbox" data-card="dc-splits" checked> Benchmark Splits</label>
+      <label><input type="checkbox" data-card="dc-dist" checked> Open vs Proprietary</label>
+      <label><input type="checkbox" data-card="dc-devs" checked> Provider Activity</label>
+      <label><input type="checkbox" data-card="dc-heatmap" checked> Model × Split Heatmap</label>
+      <select class="select" id="d-range" style="width:auto;min-width:110px;margin-left:auto" aria-label="Time range">
+        <option value="14">Last 14 months</option>
+        <option value="6">Last 6 months</option>
+        <option value="3">Last 3 months</option>
+        <option value="99">All time</option>
+      </select>
+    </div>
+
     <div class="grid grid-2 mb-6">
-      <div class="chart-card">
+      <div class="chart-card" id="dc-releases">
         <div class="card-title">Model Releases Over Time</div>
         <div class="card-sub">Monthly newly indexed models across public registries</div>
-        <div class="chart-wrap"><canvas id="chart-releases"></canvas></div>
+        <div class="chart-wrap"><canvas></canvas></div>
         <div id="footer-releases"></div>
       </div>
-      <div class="chart-card">
+
+      <div class="chart-card" id="dc-coding">
         <div class="card-title">Top Coding Models (SWE-bench Verified)</div>
-        <div class="card-sub">Pass@1 resolution rate (%) from verified public submissions</div>
-        <div class="chart-wrap"><canvas id="chart-coding"></canvas></div>
+        <div class="card-sub">Pass@1 resolution rate (%) — Red = Independent, White/Gray = Community</div>
+        <div class="chart-wrap"><canvas></canvas></div>
         <div id="footer-coding"></div>
       </div>
-      <div class="chart-card">
-        <div class="card-title">Cloud vs Open-Weight Distribution</div>
-        <div class="card-sub">Share of proprietary vs open-weight models in registry</div>
-        <div class="chart-wrap"><canvas id="chart-dist"></canvas></div>
+
+      <div class="chart-card" id="dc-price">
+        <div class="card-title">Median Token Pricing: Open-Weight vs Proprietary</div>
+        <div class="card-sub">Paid Cloud API models only ($/1M tokens)</div>
+        <div class="chart-wrap"><canvas></canvas></div>
+        <div id="footer-price"></div>
+      </div>
+
+      <div class="chart-card" id="dc-splits">
+        <div class="card-title">SWE-bench Coverage by Split</div>
+        <div class="card-sub">Submissions kept strictly separate per evaluation split</div>
+        <div class="chart-wrap"><canvas></canvas></div>
+        <div id="footer-splits"></div>
+      </div>
+
+      <div class="chart-card" id="dc-dist">
+        <div class="card-title">Open-Weight vs Proprietary Distribution</div>
+        <div class="card-sub">Share of models across the tracked registry</div>
+        <div class="chart-wrap"><canvas></canvas></div>
         <div id="footer-dist"></div>
       </div>
-      <div class="chart-card">
-        <div class="card-title">Top Model Developers by Count</div>
-        <div class="card-sub">Leading laboratories and open-source organizations tracked</div>
-        <div class="chart-wrap"><canvas id="chart-devs"></canvas></div>
+
+      <div class="chart-card" id="dc-devs">
+        <div class="card-title">Provider Activity (Top Developers)</div>
+        <div class="card-sub">Tracked model counts by lab / organization</div>
+        <div class="chart-wrap"><canvas></canvas></div>
         <div id="footer-devs"></div>
       </div>
+    </div>
+
+    <div class="chart-card mb-6" id="dc-heatmap">
+      <div class="card-title">Model × SWE-bench Split Heatmap</div>
+      <div class="card-sub">Verified linked models across separated SWE-bench splits (missing = N/A, never 0)</div>
+      <div class="chart-wrap" style="height:260px"></div>
+      <div id="footer-heatmap"></div>
     </div>
 
     <div class="grid grid-2">
@@ -90,35 +135,54 @@
   <footer id="site-footer"></footer>
   <script src="../js/config.js"></script>
   <script src="../js/api.js"></script>
+  <script src="../js/charts.js"></script>
   <script>
     ModelScope.renderShell("dashboard");
+    const PREF_KEY = "modelscope_dash_cards";
+    let releasesChart = null;
 
-    function chartOpts(extra = {}) {
-      const tickColor = "#94a3b8";
-      const gridColor = "rgba(148,163,184,0.12)";
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
-        scales: {
-          x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
-          y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
-        },
-        ...extra,
-      };
+    function medianPaid(arr) {
+      const vals = arr.filter((x) => x != null && x > 0).sort((a, b) => a - b);
+      if (!vals.length) return 0;
+      const mid = Math.floor(vals.length / 2);
+      return vals.length % 2 ? vals[mid] : Number(((vals[mid - 1] + vals[mid]) / 2).toFixed(4));
+    }
+
+    function restoreDashPrefs() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch { saved = {}; }
+      document.querySelectorAll("[data-card]").forEach((cb) => {
+        const id = cb.dataset.card;
+        if (saved[id] === false) { cb.checked = false; document.getElementById(id).style.display = "none"; }
+        cb.addEventListener("change", () => {
+          document.getElementById(id).style.display = cb.checked ? "" : "none";
+          saved[id] = cb.checked;
+          localStorage.setItem(PREF_KEY, JSON.stringify(saved));
+        });
+      });
     }
 
     async function loadDashboard() {
-      const data = await ModelScope.apiGet("/api/analytics/dashboard");
+      restoreDashPrefs();
+      const [data, cat] = await Promise.all([
+        ModelScope.apiGet("/api/analytics/dashboard"),
+        ModelScope.loadCatalogFallback(),
+      ]);
       const k = data.kpis;
-      const updated = (data.last_updated || "").slice(0, 10);
+      const updated = (data.last_updated || "").slice(0, 10) || "N/A";
+      const models = cat.models || [];
+      const devSet = new Set(models.map((m) => m.developer_slug).filter(Boolean));
 
-      document.getElementById("d-total").textContent = k.total_models;
-      document.getElementById("d-open").textContent = k.open_weight_models;
+      const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const newWeek = models.filter((m) => (m.release_date || "") >= weekAgo).length;
+
+      ModelScope.animateCounter(document.getElementById("d-total"), k.total_models);
+      document.getElementById("d-new-week").textContent = `Released last 7d: ${newWeek}`;
+      ModelScope.animateCounter(document.getElementById("d-devs"), devSet.size);
+      ModelScope.animateCounter(document.getElementById("d-open"), k.open_weight_models);
       document.getElementById("d-open-pct").textContent = `${k.open_weight_pct}% of registry`;
-      document.getElementById("d-prop").textContent = k.proprietary_models;
-      document.getElementById("d-free").textContent = k.free_api_models;
-      document.getElementById("d-benches").textContent = k.benchmark_results;
+      ModelScope.animateCounter(document.getElementById("d-prop"), k.proprietary_models);
+      ModelScope.animateCounter(document.getElementById("d-benches"), k.benchmark_results);
       document.getElementById("sync-badge").textContent = `Updated: ${updated}`;
       if (k.top_coding_leader) {
         document.getElementById("d-leader-score").textContent = ModelScope.formatScore(k.top_coding_leader.score);
@@ -129,10 +193,133 @@
       qb.textContent = `Free Tier: ${qst.toUpperCase()}`;
       qb.className = `badge ${qst === "safe" ? "badge-emerald" : qst === "warning" ? "badge-amber" : "badge-red"}`;
 
-      document.getElementById("footer-releases").innerHTML = ModelScope.renderChartFooter("OpenRouter & Hugging Face", "models/month", updated);
+      document.getElementById("footer-releases").innerHTML = ModelScope.renderChartFooter("OpenRouter & HF", "models/month", updated);
       document.getElementById("footer-coding").innerHTML = ModelScope.renderChartFooter("SWE-bench Verified", "% resolved", updated);
-      document.getElementById("footer-dist").innerHTML = ModelScope.renderChartFooter("ModelScope Registry", "model count", updated);
-      document.getElementById("footer-devs").innerHTML = ModelScope.renderChartFooter("OpenRouter & HF Hub", "models tracked", updated);
+      document.getElementById("footer-price").innerHTML = ModelScope.renderChartFooter("OpenRouter API", "USD / 1M", updated);
+      document.getElementById("footer-splits").innerHTML = ModelScope.renderChartFooter("SWE-bench", "submissions", updated);
+      document.getElementById("footer-dist").innerHTML = ModelScope.renderChartFooter("ModelScope Registry", "models", updated);
+      document.getElementById("footer-devs").innerHTML = ModelScope.renderChartFooter("OpenRouter & HF", "models", updated);
+      document.getElementById("footer-heatmap").innerHTML = ModelScope.renderChartFooter("SWE-bench Linked Models", "% resolved", updated);
+
+      const rangeSel = document.getElementById("d-range");
+      releasesChart = ModelScopeCharts.createInteractiveChart({
+        mountId: "dc-releases",
+        types: ["area", "line", "timeline", "bar", "stackedBar"],
+        defaultType: "area",
+        filename: "modelscope-releases",
+        source: "OpenRouter & Hugging Face",
+        unit: "models",
+        updated,
+        getData: () => {
+          const n = Number(rangeSel.value || 14);
+          const rel = (data.releases_by_month || []).slice(-n);
+          return {
+            labels: rel.map((r) => r.month),
+            datasets: [
+              { label: "Total Releases", data: rel.map((r) => r.count), color: "#FF3A26" },
+              { label: "Open-Weight", data: rel.map((r) => r.open_weight_count), color: "#10b981" },
+            ],
+          };
+        },
+      });
+      rangeSel.addEventListener("change", () => releasesChart?.refresh());
+
+      const coding = (data.top_coding || []).slice(0, 10);
+      ModelScopeCharts.createInteractiveChart({
+        mountId: "dc-coding",
+        types: ["horizontalBar", "bar", "line"],
+        defaultType: "horizontalBar",
+        filename: "modelscope-coding-leaders",
+        source: "SWE-bench Verified",
+        unit: "%",
+        updated,
+        getData: () => ({
+          labels: coding.map((c) => c.model_name_raw.slice(0, 22)),
+          datasets: [{ label: "SWE-bench Verified %", data: coding.map((c) => c.score), colors: coding.map((c) => c.provenance === "independent" ? "#FF3A26" : "#D4D4D4") }],
+        }),
+      });
+
+      const openM = models.filter((m) => m.model_type === "open_weight");
+      const propM = models.filter((m) => m.model_type === "proprietary");
+      ModelScopeCharts.createInteractiveChart({
+        mountId: "dc-price",
+        types: ["groupedBar", "horizontalBar", "stackedBar", "radar"],
+        defaultType: "groupedBar",
+        filename: "modelscope-median-pricing",
+        source: "OpenRouter API",
+        unit: "$/1M",
+        updated,
+        getData: () => ({
+          labels: ["Median Input $/1M", "Median Output $/1M"],
+          datasets: [
+            { label: "Open-Weight", data: [medianPaid(openM.map((m) => m.input_price_per_1m)), medianPaid(openM.map((m) => m.output_price_per_1m))], color: "#10b981" },
+            { label: "Proprietary", data: [medianPaid(propM.map((m) => m.input_price_per_1m)), medianPaid(propM.map((m) => m.output_price_per_1m))], color: "#FF3A26" },
+          ],
+        }),
+      });
+
+      const benches = cat.benchmarks || [];
+      ModelScopeCharts.createInteractiveChart({
+        mountId: "dc-splits",
+        types: ["bar", "horizontalBar", "pie", "donut"],
+        defaultType: "bar",
+        filename: "modelscope-benchmark-splits",
+        source: "SWE-bench",
+        unit: "runs",
+        updated,
+        getData: () => ({
+          labels: benches.map((b) => b.name.replace("SWE-bench ", "")),
+          datasets: [{ label: "Submissions", data: benches.map((b) => b.result_count || 0) }],
+        }),
+      });
+
+      ModelScopeCharts.createInteractiveChart({
+        mountId: "dc-dist",
+        types: ["donut", "pie", "bar", "horizontalBar"],
+        defaultType: "donut",
+        filename: "modelscope-type-distribution",
+        source: "ModelScope Registry",
+        unit: "models",
+        updated,
+        getData: () => ({
+          labels: ["Open-Weight", "Proprietary"],
+          datasets: [{ label: "Models", data: [k.open_weight_models, k.proprietary_models], colors: ["#10b981", "#FF3A26"] }],
+        }),
+      });
+
+      const devs = (data.developers || []).slice(0, 10);
+      ModelScopeCharts.createInteractiveChart({
+        mountId: "dc-devs",
+        types: ["bar", "horizontalBar", "pie", "donut"],
+        defaultType: "bar",
+        filename: "modelscope-provider-activity",
+        source: "OpenRouter & HF Hub",
+        unit: "models",
+        updated,
+        getData: () => ({
+          labels: devs.map((d) => d.developer_slug),
+          datasets: [{ label: "Tracked Models", data: devs.map((d) => d.count), color: "#FF3A26" }],
+        }),
+      });
+
+      const linkedModels = models.filter((m) => m.benchmarks && Object.keys(m.benchmarks).length > 0).slice(0, 10);
+      const splitIds = benches.map((b) => b.id);
+      ModelScopeCharts.createInteractiveChart({
+        mountId: "dc-heatmap",
+        types: ["heatmap", "groupedBar", "radar"],
+        defaultType: "heatmap",
+        filename: "modelscope-bench-heatmap",
+        source: "SWE-bench Official",
+        unit: "%",
+        updated,
+        getData: () => ({
+          labels: benches.map((b) => b.name.replace("SWE-bench ", "")),
+          datasets: linkedModels.map((m) => ({
+            label: m.name.slice(0, 26),
+            data: splitIds.map((sid) => m.benchmarks?.[sid] ?? null),
+          })),
+        }),
+      });
 
       document.getElementById("d-recent-tbody").innerHTML = (data.recent_releases || []).slice(0, 7).map((m) => `
         <tr>
@@ -149,56 +336,6 @@
           <td class="num">${s.records_fetched}</td>
           <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml((s.last_checked_at || "N/A").slice(0, 10))}</td>
         </tr>`).join("");
-
-      const rel = (data.releases_by_month || []).slice(-14);
-      const coding = (data.top_coding || []).slice(0, 10);
-      const devs = (data.developers || []).slice(0, 10);
-
-      if (window.Chart) {
-        new Chart(document.getElementById("chart-releases"), {
-          type: "line",
-          data: {
-            labels: rel.map((r) => r.month),
-            datasets: [
-              { label: "Total Releases", data: rel.map((r) => r.count), borderColor: "#22d3ee", backgroundColor: "rgba(34,211,238,0.14)", fill: true, tension: 0.35 },
-              { label: "Open-Weight", data: rel.map((r) => r.open_weight_count), borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.08)", fill: true, tension: 0.35 },
-            ],
-          },
-          options: chartOpts(),
-        });
-
-        new Chart(document.getElementById("chart-coding"), {
-          type: "bar",
-          data: {
-            labels: coding.map((c) => c.model_name_raw.slice(0, 22)),
-            datasets: [{ label: "SWE-bench Verified %", data: coding.map((c) => c.score), backgroundColor: coding.map((c) => c.provenance === "independent" ? "#22d3ee" : "#818cf8"), borderRadius: 4 }],
-          },
-          options: chartOpts({ indexAxis: "y", plugins: { legend: { display: false } } }),
-        });
-
-        new Chart(document.getElementById("chart-dist"), {
-          type: "doughnut",
-          data: {
-            labels: ["Open-Weight", "Proprietary"],
-            datasets: [{ data: [k.open_weight_models, k.proprietary_models], backgroundColor: ["#10b981", "#818cf8"], borderColor: "#0c1220", borderWidth: 3 }],
-          },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#94a3b8" } } } },
-        });
-
-        new Chart(document.getElementById("chart-devs"), {
-          type: "bar",
-          data: {
-            labels: devs.map((d) => d.developer_slug),
-            datasets: [{ label: "Tracked Models", data: devs.map((d) => d.count), backgroundColor: "#818cf8", borderRadius: 4 }],
-          },
-          options: chartOpts({ plugins: { legend: { display: false } } }),
-        });
-      } else {
-        ModelScope.drawSimpleBarFallback(document.getElementById("chart-releases").parentNode, rel.map((r) => r.month), rel.map((r) => r.count));
-        ModelScope.drawSimpleBarFallback(document.getElementById("chart-coding").parentNode, coding.map((c) => c.model_name_raw.slice(0, 18)), coding.map((c) => c.score), "%");
-        ModelScope.drawSimpleBarFallback(document.getElementById("chart-dist").parentNode, ["Open-Weight", "Proprietary"], [k.open_weight_models, k.proprietary_models]);
-        ModelScope.drawSimpleBarFallback(document.getElementById("chart-devs").parentNode, devs.map((d) => d.developer_slug), devs.map((d) => d.count));
-      }
     }
 
     window.addEventListener("load", () => loadDashboard().catch((e) => ModelScope.showToast(e.message, true)));

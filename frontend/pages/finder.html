@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modelscope</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg?v=2">
+  <meta name="description" content="Describe your requirements in plain English (VRAM limit, coding, reasoning, budget, context length) and get real AI model recommendations with transparent explanations.">
+  <meta property="og:title" content="Model Finder — ModelScope">
+  <meta property="og:description" content="Find the right proprietary or open-weight AI model for your exact GPU, budget, and use case — zero API cost.">
+  <link rel="canonical" href="https://modelscope.pages.dev/pages/finder.html">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container" id="main-content">
+    <div class="page-header">
+      <div>
+        <h1>Intelligent Model Finder</h1>
+        <p>Describe what you need in plain English — ModelScope matches your requirements against <strong>real catalog specifications, VRAM estimates, pricing, and verified SWE-bench scores</strong>. Everything runs privately in your browser.</p>
+      </div>
+      <span class="badge badge-emerald">Privacy-First · Runs Locally</span>
+    </div>
+
+    <div class="finder-split">
+      <div class="finder-left">
+        <div style="position:relative;z-index:2">
+          <span class="section-kicker"><span class="oh-dot"></span> 01 // INTELLIGENT MATCHER</span>
+          <h2 class="finder-headline">Find the <span>right</span><br>AI model.</h2>
+          <p class="text-secondary text-sm" style="margin:12px 0 0;max-width:340px">Describe your GPU VRAM, coding/reasoning goal, budget, or context window. Matched privately in your browser against real catalog specs.</p>
+        </div>
+        <div class="quick-tags" style="justify-content:flex-start;margin-top:0;position:relative;z-index:2">
+          <button type="button" class="quick-tag" data-ex="Affordable coding model that can run locally on 16 GB VRAM">16 GB Local Coding</button>
+          <button type="button" class="quick-tag" data-ex="Free API reasoning model with 128K context and tool calling">Free 128K Reasoning</button>
+          <button type="button" class="quick-tag" data-ex="Best verified coding model with strong SWE-bench score">Top SWE-bench</button>
+          <button type="button" class="quick-tag" data-ex="Open-weight vision multimodal model under $1 per million tokens">Cheap Vision</button>
+          <button type="button" class="quick-tag" data-ex="Compact small model under 10B parameters for 8 GB GPU">8 GB Small</button>
+        </div>
+        <svg class="finder-globe" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" stroke="#FF3A26" stroke-width="0.9"/>
+          <ellipse cx="100" cy="100" rx="92" ry="34" stroke="#FFFFFF" stroke-width="0.6"/>
+          <ellipse cx="100" cy="100" rx="92" ry="66" stroke="#FFFFFF" stroke-width="0.6"/>
+          <ellipse cx="100" cy="100" rx="34" ry="92" stroke="#FFFFFF" stroke-width="0.6"/>
+          <ellipse cx="100" cy="100" rx="66" ry="92" stroke="#FFFFFF" stroke-width="0.6"/>
+          <line x1="8" y1="100" x2="192" y2="100" stroke="#FF3A26" stroke-width="0.6"/>
+          <line x1="100" y1="8" x2="100" y2="192" stroke="#FF3A26" stroke-width="0.6"/>
+        </svg>
+      </div>
+
+      <div class="finder-right">
+        <div class="filter-field">
+          <label for="finder-prompt">Your Requirements</label>
+          <textarea id="finder-prompt" rows="2" placeholder="e.g. I need an affordable coding model that can run locally on a GPU with 16 GB VRAM"></textarea>
+        </div>
+        <div class="grid grid-2" style="gap:10px">
+          <div class="filter-field">
+            <label for="fd-use">Primary Use Case</label>
+            <select class="select" id="fd-use">
+              <option value="">Auto-detect</option>
+              <option value="coding">Coding</option>
+              <option value="reasoning">Reasoning</option>
+              <option value="vision">Vision / Multimodal</option>
+              <option value="agentic">Agentic / Tool Calling</option>
+              <option value="audio">Audio / Speech</option>
+              <option value="image">Image Generation</option>
+              <option value="general">General Purpose LLM</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="fd-vram">Max Local GPU VRAM</label>
+            <select class="select" id="fd-vram">
+              <option value="">Any / Cloud OK</option>
+              <option value="8">8 GB (RTX 4060)</option>
+              <option value="16">16 GB (T4 / 4060 Ti)</option>
+              <option value="24">24 GB (RTX 3090 / 4090)</option>
+              <option value="32">32 GB (2× T4)</option>
+              <option value="48">48 GB (A6000 / L40S)</option>
+              <option value="80">80 GB (A100 / H100)</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="fd-budget">API Budget</label>
+            <select class="select" id="fd-budget">
+              <option value="">Any Budget</option>
+              <option value="free">Free ($0)</option>
+              <option value="cheap">Affordable (≤ $0.50 / 1M)</option>
+              <option value="mid">Mid-tier (≤ $2.00 / 1M)</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="fd-ctx">Minimum Context</label>
+            <select class="select" id="fd-ctx">
+              <option value="0">Any</option>
+              <option value="32000">32K+</option>
+              <option value="128000">128K+</option>
+              <option value="200000">200K+</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary finder-submit" id="finder-run-btn" type="button">Find Models →</button>
+      </div>
+    </div>
+
+    <div id="finder-parsed" class="chips-row"></div>
+    <div id="finder-results" class="grid grid-2"></div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    ModelScope.renderShell("finder");
+    let catalogModels = [];
+
+    function parsePrompt(text) {
+      const t = String(text || "").toLowerCase();
+      const req = {
+        localOnly: /\blocal\b|\bself[- ]?host|\boffline\b|\bgpu\b|\bvram\b|\bgguf\b/.test(t),
+        openOnly: /\bopen[- ]?weight|\bopen[- ]?source\b|\blocal\b|\bgguf\b/.test(t),
+        freeOnly: /\bfree\b|\$0\b|zero cost|₹0/.test(t),
+        affordable: /\bafford|\bcheap\b|\bbudget\b|\blow[- ]?cost\b|inexpensive|under \$?1\b/.test(t),
+        tools: /\btool|\bfunction call|\bagent/.test(t),
+        useCase: "",
+        vramGb: null,
+        minCtx: 0,
+        maxPrice: null,
+        maxParamsB: null,
+      };
+      const vm = t.match(/(\d+)\s*gb\s*(?:vram|gpu)?/);
+      if (vm) req.vramGb = Number(vm[1]);
+      if (/under\s*\$?(\d+(?:\.\d+)?)/.test(t)) req.maxPrice = Number(t.match(/under\s*\$?(\d+(?:\.\d+)?)/)[1]);
+      if (/\b1m\b|1\s*million/.test(t)) req.minCtx = 1000000;
+      else if (/\b200k\b/.test(t)) req.minCtx = 200000;
+      else if (/\b128k\b/.test(t)) req.minCtx = 128000;
+      else if (/\b32k\b/.test(t)) req.minCtx = 32000;
+      const pm = t.match(/(?:under|<=?|max)\s*(\d+)\s*b\b/);
+      if (pm) req.maxParamsB = Number(pm[1]);
+      if (/\bcod(?:e|ing)|swe-?bench|program/.test(t)) req.useCase = "coding";
+      else if (/\breason|math|think|logic/.test(t)) req.useCase = "reasoning";
+      else if (/\bvision|image input|multimodal|visual/.test(t)) req.useCase = "vision";
+      else if (/\bimage gen|draw|text-to-image/.test(t)) req.useCase = "image";
+      else if (/\baudio|speech|voice|music/.test(t)) req.useCase = "audio";
+      else if (/\bagent|tool/.test(t)) req.useCase = "agentic";
+      return req;
+    }
+
+    function runFinder() {
+      const promptText = document.getElementById("finder-prompt").value.trim();
+      const parsed = parsePrompt(promptText);
+
+      // Apply explicit dropdown overrides
+      const ddUse = document.getElementById("fd-use").value;
+      const ddVram = document.getElementById("fd-vram").value;
+      const ddBudget = document.getElementById("fd-budget").value;
+      const ddCtx = Number(document.getElementById("fd-ctx").value || 0);
+
+      if (ddUse) parsed.useCase = ddUse;
+      if (ddVram) { parsed.vramGb = Number(ddVram); parsed.localOnly = true; parsed.openOnly = true; }
+      if (ddBudget === "free") parsed.freeOnly = true;
+      else if (ddBudget === "cheap") parsed.maxPrice = 0.5;
+      else if (ddBudget === "mid") parsed.maxPrice = 2.0;
+      if (ddCtx > 0) parsed.minCtx = ddCtx;
+
+      // Render interpreted criteria chips
+      const chips = [];
+      if (parsed.useCase) chips.push(`Use case: ${parsed.useCase}`);
+      if (parsed.openOnly) chips.push("Open-weight / Local");
+      if (parsed.vramGb) chips.push(`GPU VRAM ≤ ${parsed.vramGb} GB (Q4_K_M @ 8K)`);
+      if (parsed.freeOnly) chips.push("Free ($0)");
+      else if (parsed.maxPrice != null) chips.push(`Input ≤ $${parsed.maxPrice}/1M`);
+      else if (parsed.affordable) chips.push("Affordable pricing");
+      if (parsed.minCtx > 0) chips.push(`Context ≥ ${ModelScope.formatContext(parsed.minCtx)}`);
+      if (parsed.maxParamsB) chips.push(`Params ≤ ${parsed.maxParamsB}B`);
+      if (parsed.tools) chips.push("Tool calling");
+      document.getElementById("finder-parsed").innerHTML = chips.map((c) => `<span class="chip">${ModelScope.escapeHtml(c)}</span>`).join("");
+
+      const scored = [];
+      catalogModels.forEach((m) => {
+        if (/:(batch|tee)$/i.test(m.id)) return;
+        const cats = ModelScope.inferCategories(m);
+        let score = 0;
+        const reasons = [];
+
+        if (parsed.openOnly && m.model_type !== "open_weight") return;
+        if (parsed.freeOnly && !m.is_free_tier) return;
+        if (parsed.maxPrice != null && (m.input_price_per_1m == null || m.input_price_per_1m > parsed.maxPrice)) return;
+        if (parsed.minCtx > 0 && (m.context_window || 0) < parsed.minCtx) return;
+        if (parsed.maxParamsB && (!m.total_params_b || m.total_params_b > parsed.maxParamsB)) return;
+        if (parsed.tools && m.tool_calling !== true) return;
+
+        let estVram = null;
+        if (parsed.vramGb) {
+          if (!m.total_params_b || m.total_params_b <= 0) return;
+          estVram = ModelScope.estimateVramLocal(m.total_params_b, "Q4_K_M", 8192, 1);
+          if (estVram.estimated_vram_gb > parsed.vramGb) return;
+          const headroom = parsed.vramGb - estVram.estimated_vram_gb;
+          score += headroom >= 2 ? 32 : 20;
+          reasons.push(`Est. ~${estVram.estimated_vram_gb} GB VRAM at Q4_K_M / 8K (fits ${parsed.vramGb} GB with ~${headroom.toFixed(1)} GB headroom)`);
+        }
+
+        if (m.weights_available && parsed.openOnly) {
+          score += 12;
+          reasons.push(`Open-weight (${m.license_name || "verify license"})${m.gguf_available ? " with GGUF available" : ""}`);
+        }
+        if (m.gguf_available && parsed.localOnly) score += 10;
+
+        if (parsed.useCase === "coding") {
+          if (m.best_swebench_verified != null) {
+            score += 25 + Math.min(25, m.best_swebench_verified / 3);
+            reasons.push(`Verified SWE-bench Verified: ${ModelScope.formatScore(m.best_swebench_verified)}`);
+          } else if (cats.includes("Coding")) {
+            score += 18;
+            reasons.push("Categorized as a coding model (SWE-bench score N/A)");
+          } else if (m.tool_calling) {
+            score += 6;
+            reasons.push("Supports tool calling for agentic coding workflows");
+          }
+        } else if (parsed.useCase === "reasoning") {
+          if (cats.includes("Reasoning")) { score += 26; reasons.push("Supports reasoning / thinking mode"); }
+          else return;
+        } else if (parsed.useCase === "vision") {
+          if (cats.includes("Vision") || cats.includes("Multimodal")) { score += 26; reasons.push(`Multimodal input: ${(m.input_modalities || []).join(", ")}`); }
+          else return;
+        } else if (parsed.useCase === "image") {
+          if (cats.includes("Image Gen")) { score += 30; reasons.push("Supports image generation output"); }
+          else return;
+        } else if (parsed.useCase === "audio") {
+          if (cats.includes("Audio")) { score += 30; reasons.push("Supports audio/speech modality"); }
+          else return;
+        } else if (parsed.useCase === "agentic") {
+          if (m.tool_calling === true) { score += 24; reasons.push("Supports tool calling / structured output"); }
+          else return;
+        }
+
+        if (m.is_free_tier) {
+          score += parsed.freeOnly || parsed.affordable ? 22 : 8;
+          reasons.push("Free API tier available ($0.00 / 1M tokens)");
+        } else if (m.input_price_per_1m != null) {
+          if (m.input_price_per_1m <= 0.3) { score += parsed.affordable ? 18 : 8; reasons.push(`Low API input cost: ${ModelScope.formatPrice(m.input_price_per_1m)}/1M`); }
+          else if (m.input_price_per_1m <= 1.0 && parsed.affordable) { score += 10; reasons.push(`Moderate API cost: ${ModelScope.formatPrice(m.input_price_per_1m)}/1M`); }
+        }
+
+        if (m.context_window >= 128000) {
+          score += 8;
+          reasons.push(`Large context window: ${ModelScope.formatContext(m.context_window)}`);
+        }
+        if (m.popularity_downloads) score += Math.min(8, Math.log10(m.popularity_downloads));
+        if (m.release_date && m.release_date >= "2026-06") score += 6;
+
+        if (reasons.length === 0) reasons.push(`Matches tracked specs (${ModelScope.formatContext(m.context_window)} ctx, ${ModelScope.formatPrice(m.input_price_per_1m)}/1M in)`);
+        scored.push({ model: m, score: Math.round(score), reasons, cats, estVram });
+      });
+
+      scored.sort((a, b) => b.score - a.score || String(b.model.release_date || "").localeCompare(String(a.model.release_date || "")));
+      const top = scored.slice(0, 12);
+      const out = document.getElementById("finder-results");
+
+      if (!top.length) {
+        out.innerHTML = `<div class="card empty-state" style="grid-column:1/-1"><strong>No exact matches found in tracked catalog</strong>Try increasing VRAM (note: only models with disclosed parameter counts can be VRAM-checked), relaxing budget, or switching use case to Auto-detect.</div>`;
+        return;
+      }
+
+      out.innerHTML = top.map((item) => {
+        const m = item.model;
+        return `<div class="card card-hover finder-card fade-in">
+          <div class="flex-between" style="align-items:flex-start">
+            <div style="min-width:0">
+              <a class="card-title" href="./model-detail.html?id=${encodeURIComponent(m.id)}" style="display:block">${ModelScope.escapeHtml(m.name)}</a>
+              <div class="text-xs text-muted">${ModelScope.escapeHtml(m.developer_slug)} · ${m.model_type === "open_weight" ? "Open-Weight" : "Proprietary"} · ${ModelScope.escapeHtml(m.release_date || "N/A")}</div>
+            </div>
+            <span class="finder-score-ring">Match ${item.score}</span>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            ${item.cats.slice(0, 4).map((c) => `<span class="badge badge-cyan">${ModelScope.escapeHtml(c)}</span>`).join("")}
+            ${m.gguf_available ? `<span class="badge badge-emerald">GGUF</span>` : ""}
+          </div>
+          <div class="finder-metrics">
+            <div class="finder-metric"><div class="fm-k">Context</div><div class="fm-v">${ModelScope.formatContext(m.context_window)}</div></div>
+            <div class="finder-metric"><div class="fm-k">In / Out</div><div class="fm-v">${ModelScope.formatPrice(m.input_price_per_1m)} / ${ModelScope.formatPrice(m.output_price_per_1m)}</div></div>
+            <div class="finder-metric"><div class="fm-k">Est. VRAM</div><div class="fm-v text-cyan">${item.estVram ? "~" + item.estVram.estimated_vram_gb + " GB" : "N/A"}</div></div>
+          </div>
+          <ul class="finder-reasons">${item.reasons.slice(0, 4).map((r) => `<li>${ModelScope.escapeHtml(r)}</li>`).join("")}</ul>
+          <div class="flex gap-2 flex-wrap mt-2">
+            <a class="btn btn-primary btn-sm" href="./model-detail.html?id=${encodeURIComponent(m.id)}">View Profile</a>
+            <button type="button" class="btn btn-sm f-cmp" data-id="${ModelScope.escapeHtml(m.id)}">+ Compare</button>
+            ${m.total_params_b ? `<a class="btn btn-ghost btn-sm" href="./efficiency.html?model=${encodeURIComponent(m.id)}">VRAM Calc →</a>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+
+      out.querySelectorAll(".f-cmp").forEach((b) => b.addEventListener("click", () => {
+        ModelScope.toggleCompare(b.dataset.id);
+        ModelScope.showToast("Updated comparison selection.");
+      }));
+    }
+
+    async function init() {
+      const cat = await ModelScope.loadCatalogFallback();
+      catalogModels = cat.models || [];
+      const qInit = new URLSearchParams(window.location.search).get("q");
+      if (qInit) document.getElementById("finder-prompt").value = qInit;
+      else document.getElementById("finder-prompt").value = "I need an affordable coding model that can run locally on a GPU with 16 GB VRAM";
+      runFinder();
+    }
+
+    document.getElementById("finder-run-btn").addEventListener("click", runFinder);
+    document.getElementById("finder-prompt").addEventListener("keydown", (e) => { if (e.key === "Enter") runFinder(); });
+    ["fd-use", "fd-vram", "fd-budget", "fd-ctx"].forEach((id) => document.getElementById(id).addEventListener("change", runFinder));
+    document.querySelectorAll("[data-ex]").forEach((btn) => btn.addEventListener("click", () => {
+      document.getElementById("finder-prompt").value = btn.dataset.ex;
+      ["fd-use", "fd-vram", "fd-budget"].forEach((id) => { document.getElementById(id).value = ""; });
+      document.getElementById("fd-ctx").value = "0";
+      runFinder();
+    }));
+
+    init().catch((e) => ModelScope.showToast(e.message, true));
+  </script>
+</body>
+</html>

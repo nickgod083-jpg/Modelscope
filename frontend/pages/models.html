@@ -3,20 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Discover AI Models — ModelScope</title>
+  <title>Modelscope</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg?v=2">
+  <meta name="description" content="Explore and filter 500+ proprietary and open-weight AI models by developer, architecture, parameters, context window, modalities, pricing, license, and verified SWE-bench scores.">
+  <meta property="og:title" content="AI Model Catalogue — ModelScope">
+  <meta property="og:description" content="Filter and compare proprietary and open-weight AI models with real OpenRouter, Hugging Face, and SWE-bench data.">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://modelscope.pages.dev/pages/models.html">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
   <header id="site-header"></header>
-  <main class="container">
+  <main class="container" id="main-content">
     <div class="page-header">
       <div>
         <h1>Discover AI Models</h1>
-        <p>Unified public directory of proprietary and open-weight models discovered from OpenRouter &amp; Hugging Face Hub. Select 2–5 models to compare side by side.</p>
+        <p>Unified public directory of proprietary and open-weight models from OpenRouter &amp; Hugging Face Hub. Select 2–5 models to compare side by side. Missing specs remain <strong>N/A</strong>.</p>
       </div>
-      <div class="flex gap-2" style="align-items:center">
+      <div class="flex gap-2 flex-wrap" style="align-items:center">
         <span class="badge badge-cyan" id="models-count-badge">Loading...</span>
+        <button class="btn btn-sm" id="btn-export-models">Export CSV</button>
         <div class="segmented" id="view-toggle">
           <button class="active" data-view="table">Table</button>
           <button data-view="grid">Grid</button>
@@ -24,39 +31,129 @@
       </div>
     </div>
 
-    <div class="filter-bar">
-      <input class="input" id="f-q" type="search" placeholder="Search name, ID, or lab...">
-      <select class="select" id="f-type">
-        <option value="">All Types</option>
-        <option value="open_weight">Open-Weight</option>
-        <option value="proprietary">Proprietary</option>
-      </select>
-      <select class="select" id="f-mod">
-        <option value="">All Modalities</option>
-        <option value="text">Text</option>
-        <option value="image">Vision / Image</option>
-        <option value="audio">Audio</option>
-        <option value="video">Video</option>
-      </select>
-      <select class="select" id="f-ctx">
-        <option value="0">Any Context</option>
-        <option value="32000">32K+</option>
-        <option value="128000">128K+</option>
-        <option value="200000">200K+</option>
-        <option value="1000000">1M+</option>
-      </select>
-      <select class="select" id="f-sort">
-        <option value="newest">Sort: Newest</option>
-        <option value="price_asc">Lowest Input Price</option>
-        <option value="context_desc">Largest Context</option>
-        <option value="popular">Most Popular (HF)</option>
-        <option value="name_asc">Name (A–Z)</option>
-      </select>
-      <label class="flex gap-2 text-sm" style="cursor:pointer;align-items:center"><input type="checkbox" id="f-free"> Free API</label>
-      <label class="flex gap-2 text-sm" style="cursor:pointer;align-items:center"><input type="checkbox" id="f-gguf"> GGUF</label>
-      <label class="flex gap-2 text-sm" style="cursor:pointer;align-items:center" title="Hide OpenRouter :batch and :tee endpoint variants so flagship models stand out"><input type="checkbox" id="f-hide-variants"> Hide variants (:batch, :tee)</label>
+    <div class="filter-panel">
+      <div class="filter-bar">
+        <input class="input" id="f-q" type="search" placeholder="Search name, ID, lab, architecture..." aria-label="Search models">
+        <select class="select" id="f-type" aria-label="Model type">
+          <option value="">All Types</option>
+          <option value="open_weight">Open-Weight</option>
+          <option value="proprietary">Proprietary</option>
+        </select>
+        <select class="select" id="f-dev" aria-label="Developer">
+          <option value="">All Developers</option>
+        </select>
+        <select class="select" id="f-sort" aria-label="Sort order">
+          <option value="newest">Sort: Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="popular">Most Popular (HF)</option>
+          <option value="price_asc">Cheapest Input $/1M</option>
+          <option value="blended_asc">Cheapest Blended (3:1)</option>
+          <option value="context_desc">Largest Context</option>
+          <option value="benchmark_desc">Highest SWE-bench Verified</option>
+          <option value="name_asc">Name (A–Z)</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="btn-reset-filters" type="button">Reset</button>
+      </div>
+
+      <div class="filter-grid">
+        <div class="filter-field">
+          <label for="f-mod">Input Modality</label>
+          <select class="select" id="f-mod">
+            <option value="">Any</option>
+            <option value="text">Text</option>
+            <option value="image">Image / Vision</option>
+            <option value="audio">Audio</option>
+            <option value="video">Video</option>
+            <option value="file">File / PDF</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-out-mod">Output Modality</label>
+          <select class="select" id="f-out-mod">
+            <option value="">Any</option>
+            <option value="text">Text</option>
+            <option value="image">Image</option>
+            <option value="audio">Audio</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-arch">Architecture / Pipeline</label>
+          <select class="select" id="f-arch">
+            <option value="">Any</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-params">Parameters</label>
+          <select class="select" id="f-params">
+            <option value="">Any</option>
+            <option value="small">≤ 10B</option>
+            <option value="medium">10B – 40B</option>
+            <option value="large">40B – 100B</option>
+            <option value="frontier">100B+</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-ctx">Min Context</label>
+          <select class="select" id="f-ctx">
+            <option value="0">Any Context</option>
+            <option value="32000">32K+</option>
+            <option value="128000">128K+</option>
+            <option value="200000">200K+</option>
+            <option value="1000000">1M+</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-price">Max Input $/1M</label>
+          <select class="select" id="f-price">
+            <option value="">Any Price</option>
+            <option value="0">Free ($0)</option>
+            <option value="0.5">≤ $0.50</option>
+            <option value="2">≤ $2.00</option>
+            <option value="10">≤ $10.00</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-license">License</label>
+          <select class="select" id="f-license">
+            <option value="">Any License</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-year">Release Year</label>
+          <select class="select" id="f-year">
+            <option value="">Any Year</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-cat">Category</label>
+          <select class="select" id="f-cat">
+            <option value="">All Categories</option>
+            <option value="LLM">LLM</option>
+            <option value="Reasoning">Reasoning</option>
+            <option value="Coding">Coding</option>
+            <option value="Multimodal">Multimodal</option>
+            <option value="Vision">Vision</option>
+            <option value="Agentic">Agentic</option>
+            <option value="Image Gen">Image Gen</option>
+            <option value="Video Gen">Video Gen</option>
+            <option value="Audio">Audio / Speech</option>
+            <option value="Embedding">Embedding</option>
+            <option value="Reranking">Reranking</option>
+            <option value="Small ≤10B">Small ≤10B</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-checks">
+        <label><input type="checkbox" id="f-free"> Free API</label>
+        <label><input type="checkbox" id="f-gguf"> GGUF</label>
+        <label><input type="checkbox" id="f-tools"> Tool Calling</label>
+        <label><input type="checkbox" id="f-reasoning"> Reasoning Mode</label>
+        <label title="Hide OpenRouter :batch and :tee endpoint variants"><input type="checkbox" id="f-hide-variants"> Hide variants (:batch, :tee)</label>
+      </div>
     </div>
 
+    <div class="chips-row" id="active-chips"></div>
     <div id="models-container"></div>
 
     <div class="pagination">
@@ -73,26 +170,123 @@
   <script src="../js/api.js"></script>
   <script>
     ModelScope.renderShell("models");
-    let state = { page: 1, page_size: 25, view: "table", total: 0 };
+    let state = { page: 1, page_size: 25, view: "table", total: 0, lastItems: [] };
 
-    const initQ = new URLSearchParams(window.location.search).get("q");
-    if (initQ) document.getElementById("f-q").value = initQ;
+    const FIELD_IDS = {
+      q: "f-q",
+      model_type: "f-type",
+      developer: "f-dev",
+      sort: "f-sort",
+      modality: "f-mod",
+      output_modality: "f-out-mod",
+      architecture: "f-arch",
+      params_range: "f-params",
+      min_context: "f-ctx",
+      max_price: "f-price",
+      license: "f-license",
+      year: "f-year",
+      category: "f-cat",
+    };
+    const CHECK_IDS = {
+      free_only: "f-free",
+      gguf_only: "f-gguf",
+      tool_calling_only: "f-tools",
+      reasoning_only: "f-reasoning",
+      hide_variants: "f-hide-variants",
+    };
+
+    function renderSkeleton() {
+      const box = document.getElementById("models-container");
+      box.innerHTML = `<div class="table-wrap"><table><thead><tr><th></th><th>Model</th><th>Developer</th><th>Type</th><th class="num">Params</th><th class="num">Context</th><th>In/Out</th><th class="num">In $/1M</th><th class="num">Out $/1M</th><th class="num">SWE-bench</th><th>Released</th></tr></thead><tbody>${ModelScope.skeletonTableRows(11, 8)}</tbody></table></div>`;
+    }
+
+    async function hydrateFacetOptions() {
+      const cat = await ModelScope.loadCatalogFallback();
+      const models = cat.models || [];
+      const devCounts = new Map();
+      const archCounts = new Map();
+      const licSet = new Set();
+      const yearSet = new Set();
+      models.forEach((m) => {
+        if (m.developer_slug) devCounts.set(m.developer_slug, (devCounts.get(m.developer_slug) || 0) + 1);
+        if (m.architecture) archCounts.set(m.architecture, (archCounts.get(m.architecture) || 0) + 1);
+        if (m.license_name) licSet.add(m.license_name);
+        if (m.release_date && m.release_date.length >= 4) yearSet.add(m.release_date.slice(0, 4));
+      });
+      const devSel = document.getElementById("f-dev");
+      [...devCounts.entries()].sort((a, b) => b[1] - a[1]).forEach(([slug, cnt]) => {
+        devSel.insertAdjacentHTML("beforeend", `<option value="${ModelScope.escapeHtml(slug)}">${ModelScope.escapeHtml(slug)} (${cnt})</option>`);
+      });
+      const archSel = document.getElementById("f-arch");
+      [...archCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).forEach(([a, cnt]) => {
+        archSel.insertAdjacentHTML("beforeend", `<option value="${ModelScope.escapeHtml(a)}">${ModelScope.escapeHtml(a)} (${cnt})</option>`);
+      });
+      const licSel = document.getElementById("f-license");
+      [...licSet].sort().forEach((l) => {
+        licSel.insertAdjacentHTML("beforeend", `<option value="${ModelScope.escapeHtml(l)}">${ModelScope.escapeHtml(l)}</option>`);
+      });
+      const yearSel = document.getElementById("f-year");
+      [...yearSet].sort((a, b) => b.localeCompare(a)).forEach((y) => {
+        yearSel.insertAdjacentHTML("beforeend", `<option value="${ModelScope.escapeHtml(y)}">${ModelScope.escapeHtml(y)}</option>`);
+      });
+    }
+
+    function applyUrlParams() {
+      const sp = new URLSearchParams(window.location.search);
+      Object.entries(FIELD_IDS).forEach(([k, id]) => {
+        const v = sp.get(k);
+        if (v !== null) document.getElementById(id).value = v;
+      });
+      Object.entries(CHECK_IDS).forEach(([k, id]) => {
+        if (sp.get(k) === "true") document.getElementById(id).checked = true;
+      });
+    }
+
+    function getFilterParams() {
+      const qs = new URLSearchParams();
+      Object.entries(FIELD_IDS).forEach(([k, id]) => {
+        const v = document.getElementById(id).value.trim();
+        if (v && !(k === "min_context" && v === "0") && !(k === "sort" && v === "newest")) qs.set(k, v);
+      });
+      Object.entries(CHECK_IDS).forEach(([k, id]) => {
+        if (document.getElementById(id).checked) qs.set(k, "true");
+      });
+      return qs;
+    }
+
+    function renderActiveChips(qs) {
+      const row = document.getElementById("active-chips");
+      const chips = [];
+      qs.forEach((v, k) => {
+        if (k === "page" || k === "page_size" || k === "sort") return;
+        chips.push({ k, label: `${k.replace(/_/g, " ")}: ${v === "true" ? "yes" : v}` });
+      });
+      row.innerHTML = chips.map((c) => `<span class="chip">${ModelScope.escapeHtml(c.label)} <button type="button" data-ck="${ModelScope.escapeHtml(c.k)}" aria-label="Remove filter">×</button></span>`).join("");
+      row.querySelectorAll("[data-ck]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.ck;
+          if (FIELD_IDS[k]) document.getElementById(FIELD_IDS[k]).value = k === "min_context" ? "0" : "";
+          if (CHECK_IDS[k]) document.getElementById(CHECK_IDS[k]).checked = false;
+          state.page = 1;
+          loadModels();
+        });
+      });
+    }
 
     async function loadModels() {
-      const qs = new URLSearchParams({
-        q: document.getElementById("f-q").value.trim(),
-        model_type: document.getElementById("f-type").value,
-        modality: document.getElementById("f-mod").value,
-        min_context: document.getElementById("f-ctx").value,
-        sort: document.getElementById("f-sort").value,
-        free_only: document.getElementById("f-free").checked ? "true" : "",
-        gguf_only: document.getElementById("f-gguf").checked ? "true" : "",
-        hide_variants: document.getElementById("f-hide-variants").checked ? "true" : "",
-        page: String(state.page),
-        page_size: String(state.page_size),
-      });
-      const res = await ModelScope.apiGet(`/api/models?${qs}`);
+      const filterQs = getFilterParams();
+      renderActiveChips(filterQs);
+      const urlStr = filterQs.toString();
+      window.history.replaceState({}, "", urlStr ? `${window.location.pathname}?${urlStr}` : window.location.pathname);
+
+      const apiQs = new URLSearchParams(filterQs);
+      apiQs.set("sort", document.getElementById("f-sort").value);
+      apiQs.set("page", String(state.page));
+      apiQs.set("page_size", String(state.page_size));
+
+      const res = await ModelScope.apiGet(`/api/models?${apiQs}`);
       state.total = res.total;
+      state.lastItems = res.items || [];
       document.getElementById("models-count-badge").textContent = `${res.total.toLocaleString()} models`;
       const start = res.total === 0 ? 0 : (res.page - 1) * res.page_size + 1;
       const end = Math.min(res.total, res.page * res.page_size);
@@ -103,15 +297,27 @@
       const selected = new Set(ModelScope.getCompareList());
       const box = document.getElementById("models-container");
 
+      if (!state.lastItems.length) {
+        box.innerHTML = `<div class="card empty-state"><strong>No models match your current filters</strong>Try removing a filter or broadening your search term.<div class="mt-4"><button class="btn btn-primary btn-sm" id="empty-reset">Clear All Filters</button></div></div>`;
+        document.getElementById("empty-reset")?.addEventListener("click", resetFilters);
+        return;
+      }
+
       if (state.view === "grid") {
-        box.innerHTML = `<div class="grid grid-3">` + res.items.map((m) => `
+        box.innerHTML = `<div class="grid grid-3 fade-in">` + state.lastItems.map((m) => `
           <div class="card card-hover">
             <div class="flex-between mb-2">
               <span class="badge ${m.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${m.model_type === "open_weight" ? "Open-Weight" : "Proprietary"}</span>
               <label class="text-xs flex gap-2" style="cursor:pointer;align-items:center"><input type="checkbox" class="cmp-cb" data-id="${ModelScope.escapeHtml(m.id)}" ${selected.has(m.id) ? "checked" : ""}> Compare</label>
             </div>
             <a class="card-title" href="./model-detail.html?id=${encodeURIComponent(m.id)}" style="display:block">${ModelScope.escapeHtml(m.name)}</a>
-            <div class="mono text-xs text-muted mb-2">${ModelScope.escapeHtml(m.id)}</div>
+            <div class="mono text-xs text-muted mb-2" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ModelScope.escapeHtml(m.id)}</div>
+            <div class="flex gap-2 flex-wrap mb-2">
+              ${m.reasoning_mode ? `<span class="badge badge-cyan">Reasoning</span>` : ""}
+              ${m.tool_calling ? `<span class="badge">Tools</span>` : ""}
+              ${m.gguf_available ? `<span class="badge badge-emerald">GGUF</span>` : ""}
+              ${m.is_free_tier ? `<span class="badge badge-emerald">Free</span>` : ""}
+            </div>
             <div class="flex-between text-xs mt-4">
               <span>Ctx: <strong>${ModelScope.formatContext(m.context_window)}</strong></span>
               <span>In: <strong>${ModelScope.formatPrice(m.input_price_per_1m)}</strong></span>
@@ -119,14 +325,14 @@
             </div>
           </div>`).join("") + `</div>`;
       } else {
-        box.innerHTML = `<div class="table-wrap"><table>
+        box.innerHTML = `<div class="table-wrap fade-in"><table>
           <thead><tr>
             <th></th><th>Model</th><th>Developer</th><th>Type</th>
             <th class="num">Params</th><th class="num">Context</th>
-            <th>Modalities</th><th class="num">In $/1M</th><th class="num">Out $/1M</th>
-            <th>GGUF</th><th>Released</th>
+            <th>Capabilities</th><th class="num">In $/1M</th><th class="num">Out $/1M</th>
+            <th class="num">SWE-bench</th><th>Released</th>
           </tr></thead>
-          <tbody>${res.items.map((m) => `
+          <tbody>${state.lastItems.map((m) => `
             <tr>
               <td><input type="checkbox" class="cmp-cb" data-id="${ModelScope.escapeHtml(m.id)}" ${selected.has(m.id) ? "checked" : ""} aria-label="Compare ${ModelScope.escapeHtml(m.name)}"></td>
               <td><a href="./model-detail.html?id=${encodeURIComponent(m.id)}" style="font-weight:600">${ModelScope.escapeHtml(m.name)}</a><div class="mono text-xs text-muted">${ModelScope.escapeHtml(m.id)}</div></td>
@@ -134,12 +340,19 @@
               <td><span class="badge ${m.model_type === "open_weight" ? "badge-emerald" : "badge-indigo"}">${m.model_type === "open_weight" ? "Open" : "Prop"}</span></td>
               <td class="num">${m.total_params_b ? `${m.total_params_b}B` : `<span class="badge-na">N/A</span>`}</td>
               <td class="num">${ModelScope.formatContext(m.context_window)}</td>
-              <td class="text-xs text-secondary">${ModelScope.escapeHtml((m.input_modalities || ["text"]).join(", "))}</td>
+              <td class="text-xs">
+                <div class="flex gap-2 flex-wrap">
+                  ${m.reasoning_mode ? `<span class="badge badge-cyan">R</span>` : ""}
+                  ${m.tool_calling ? `<span class="badge">Tools</span>` : ""}
+                  ${m.gguf_available ? `<span class="badge badge-emerald">GGUF</span>` : ""}
+                  ${m.is_free_tier ? `<span class="badge badge-emerald">Free</span>` : ""}
+                </div>
+              </td>
               <td class="num">${ModelScope.formatPrice(m.input_price_per_1m)}</td>
               <td class="num">${ModelScope.formatPrice(m.output_price_per_1m)}</td>
-              <td>${m.gguf_available ? `<span class="badge badge-cyan">GGUF</span>` : `<span class="text-muted">—</span>`}</td>
+              <td class="num">${m.best_swebench_verified != null ? `<span class="text-cyan" style="font-weight:600">${ModelScope.formatScore(m.best_swebench_verified)}</span>` : `<span class="badge-na">N/A</span>`}</td>
               <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml(m.release_date || "N/A")}</td>
-            </tr>`).join("") || `<tr><td colspan="11" class="text-muted">No models match the selected filters.</td></tr>`}
+            </tr>`).join("")}
           </tbody></table></div>`;
       }
 
@@ -148,14 +361,36 @@
       });
     }
 
-    ["f-q", "f-type", "f-mod", "f-ctx", "f-sort", "f-free", "f-gguf", "f-hide-variants"].forEach((id) => {
-      document.getElementById(id).addEventListener(id === "f-q" ? "input" : "change", () => {
-        state.page = 1;
-        loadModels();
+    function resetFilters() {
+      Object.entries(FIELD_IDS).forEach(([k, id]) => {
+        document.getElementById(id).value = k === "min_context" ? "0" : (k === "sort" ? "newest" : "");
       });
+      Object.values(CHECK_IDS).forEach((id) => { document.getElementById(id).checked = false; });
+      state.page = 1;
+      loadModels();
+    }
+
+    let qDeb = null;
+    document.getElementById("f-q").addEventListener("input", () => {
+      clearTimeout(qDeb);
+      qDeb = setTimeout(() => { state.page = 1; loadModels(); }, 140);
     });
-    document.getElementById("prev-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadModels(); } });
-    document.getElementById("next-page").addEventListener("click", () => { state.page++; loadModels(); });
+    Object.values(FIELD_IDS).filter((id) => id !== "f-q").forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => { state.page = 1; loadModels(); });
+    });
+    Object.values(CHECK_IDS).forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => { state.page = 1; loadModels(); });
+    });
+    document.getElementById("btn-reset-filters").addEventListener("click", resetFilters);
+    document.getElementById("btn-export-models").addEventListener("click", () => {
+      ModelScope.exportCsv(
+        "modelscope-models.csv",
+        ["ID", "Name", "Developer", "Type", "Params (B)", "Context", "Input $/1M", "Output $/1M", "Blended 3:1", "License", "SWE-bench Verified", "Released"],
+        state.lastItems.map((m) => [m.id, m.name, m.developer_slug, m.model_type, m.total_params_b ?? "N/A", m.context_window ?? "N/A", m.input_price_per_1m ?? "N/A", m.output_price_per_1m ?? "N/A", m.blended_price_per_1m ?? "N/A", m.license_name ?? "N/A", m.best_swebench_verified ?? "N/A", m.release_date ?? "N/A"])
+      );
+    });
+    document.getElementById("prev-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadModels(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
+    document.getElementById("next-page").addEventListener("click", () => { state.page++; loadModels(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     document.querySelectorAll("#view-toggle button").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#view-toggle button").forEach((b) => b.classList.remove("active"));
@@ -165,7 +400,12 @@
       });
     });
 
-    loadModels().catch((e) => ModelScope.showToast(e.message, true));
+    (async () => {
+      renderSkeleton();
+      await hydrateFacetOptions();
+      applyUrlParams();
+      await loadModels();
+    })().catch((e) => ModelScope.showToast(e.message, true));
   </script>
 </body>
 </html>

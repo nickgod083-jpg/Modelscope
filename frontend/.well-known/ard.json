@@ -1,0 +1,101 @@
+{
+  "$schema": "https://agenticresourcediscovery.org/schemas/v1.0/ard.json",
+  "conformsTo": "https://agenticresourcediscovery.org/spec/v1.0",
+  "entries": [
+    {
+      "@context": [
+        "https://schema.org",
+        "https://agenticresourcediscovery.org/ns/v1"
+      ],
+      "identifier": "urn:air:modelscope:catalog:public-models",
+      "displayName": "ModelScope Public AI Model Catalog",
+      "type": "dataset",
+      "description": "Periodically updated JSON catalog of 500+ proprietary and open-weight AI models with real specifications, OpenRouter token pricing, Hugging Face popularity, and separated SWE-bench results.",
+      "url": "https://modelscope.pages.dev/data/catalog.json",
+      "representativeQueries": [
+        "List latest proprietary and open-weight AI models with pricing",
+        "Compare context window and license across LLMs",
+        "Find free API AI models available on OpenRouter"
+      ]
+    },
+    {
+      "@context": [
+        "https://schema.org",
+        "https://agenticresourcediscovery.org/ns/v1"
+      ],
+      "identifier": "urn:air:modelscope:tools:model-finder",
+      "displayName": "ModelScope Model Finder",
+      "type": "web-app",
+      "description": "Interactive requirement matcher recommending real AI models by VRAM limit, use case (coding, reasoning, vision, agentic), budget, and context window with transparent explanations.",
+      "url": "https://modelscope.pages.dev/pages/finder.html",
+      "representativeQueries": [
+        "Find an affordable coding model that fits in 16 GB VRAM",
+        "Recommend an open-weight reasoning model with 128K context",
+        "Which free API model supports tool calling?"
+      ]
+    },
+    {
+      "@context": [
+        "https://schema.org",
+        "https://agenticresourcediscovery.org/ns/v1"
+      ],
+      "identifier": "urn:air:modelscope:tools:model-comparison",
+      "displayName": "ModelScope Comparison Matrix",
+      "type": "web-app",
+      "description": "Side-by-side comparison of 2 to 5 AI models across specs, modalities, pricing, and separated benchmark splits with interactive charts, difference highlighting, and CSV export.",
+      "url": "https://modelscope.pages.dev/pages/compare.html",
+      "representativeQueries": [
+        "Compare two frontier AI models by pricing and SWE-bench score",
+        "Compare open-weight vs proprietary context windows",
+        "Export a side-by-side AI model comparison as CSV"
+      ]
+    },
+    {
+      "@context": [
+        "https://schema.org",
+        "https://agenticresourcediscovery.org/ns/v1"
+      ],
+      "identifier": "urn:air:modelscope:benchmarks:explorer",
+      "displayName": "ModelScope Benchmark Explorer",
+      "type": "web-app",
+      "description": "Separated public SWE-bench leaderboards (Verified, Lite, Test, Multilingual, Multimodal) with independent vs community provenance, evaluation dates, and interactive visualizations.",
+      "url": "https://modelscope.pages.dev/pages/benchmarks.html",
+      "representativeQueries": [
+        "Show top independently verified SWE-bench Verified scores",
+        "Compare coding benchmark results for open-weight models",
+        "Check evaluation dates and harnesses for SWE-bench Lite"
+      ]
+    },
+    {
+      "@context": [
+        "https://schema.org",
+        "https://agenticresourcediscovery.org/ns/v1"
+      ],
+      "identifier": "urn:air:modelscope:tools:vram-estimator",
+      "displayName": "ModelScope VRAM & Hardware Estimator",
+      "type": "web-app",
+      "description": "Client-side GPU memory calculator estimating weights, KV cache, and runtime overhead across FP16, BF16, FP8, INT8, Q8_0, Q4_K_M, and INT4 quantizations, context lengths, and batch sizes.",
+      "url": "https://modelscope.pages.dev/pages/efficiency.html",
+      "representativeQueries": [
+        "Estimate VRAM needed for a 32B model at Q4_K_M and 8K context",
+        "Will a 70B LLM fit on 2x T4 32 GB GPUs?",
+        "Calculate memory for batch size 4 with 16K context"
+      ]
+    },
+    {
+      "@context": [
+        "https://schema.org",
+        "https://agenticresourcediscovery.org/ns/v1"
+      ],
+      "identifier": "urn:air:modelscope:docs:llms-txt",
+      "displayName": "ModelScope LLM Site Index",
+      "type": "documentation",
+      "description": "Plain-text Markdown index of ModelScope pages, methodology, and public data sources following the llms.txt specification.",
+      "url": "https://modelscope.pages.dev/llms.txt",
+      "representativeQueries": [
+        "Get an overview of ModelScope pages and documentation",
+        "Find ModelScope data sources and methodology"
+      ]
+    }
+  ]
+}

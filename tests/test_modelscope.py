@@ -72,6 +72,12 @@ class TestAnalyticsEngine(unittest.TestCase):
         fit_2x_t4 = next(g for g in est["gpu_fit"] if g["slug"] == "dual-t4-32gb")
         self.assertTrue(fit_2x_t4["fits"])
 
+        est_int4_b4 = estimate_local_vram_gb(32.0, "INT4", 8192, batch_size=4)
+        est_int4_b1 = estimate_local_vram_gb(32.0, "INT4", 8192, batch_size=1)
+        self.assertGreater(est_int4_b4["kv_cache_gb"], est_int4_b1["kv_cache_gb"])
+        self.assertEqual(est_int4_b4["batch_size"], 4)
+        self.assertLess(est_int4_b1["weights_gb"], est["weights_gb"])
+
     def test_value_ranking_handles_free_models(self):
         ranked = compute_value_ranking([
             {"id": "paid-a", "score": 80.0, "input_price_per_1m": 1.0, "output_price_per_1m": 1.0},
@@ -106,6 +112,14 @@ class TestCollectorsAndQuota(unittest.TestCase):
         self.assertEqual(norm["pricing"]["output_price_per_1m"], 1.0)
         self.assertEqual(norm["total_params_b"], 7.0)
         self.assertTrue(norm["tool_calling"])
+        self.assertEqual(norm["official_url"], "https://openrouter.ai/acme/model-7b")
+
+        norm_rel = normalize_openrouter_model({
+            "id": "acme/rel-model",
+            "name": "Acme Rel",
+            "links": {"details": "/api/v1/models/acme/rel-model/endpoints"},
+        })
+        self.assertEqual(norm_rel["official_url"], "https://openrouter.ai/acme/rel-model")
 
     def test_swebench_separates_splits_and_provenance(self):
         res = normalize_swebench_results({

@@ -64,6 +64,9 @@ def normalize_openrouter_model(raw: dict[str, Any]) -> dict[str, Any]:
     output_mods = arch.get("output_modalities") or ["text"]
     top_provider = raw.get("top_provider") or {}
 
+    raw_details = str((raw.get("links") or {}).get("details") or "").strip()
+    official_url = raw_details if raw_details.startswith(("http://", "https://")) else f"https://openrouter.ai/{model_id}"
+
     return {
         "id": model_id,
         "canonical_slug": str(raw.get("canonical_slug") or model_id),
@@ -80,7 +83,7 @@ def normalize_openrouter_model(raw: dict[str, Any]) -> dict[str, Any]:
         "gguf_available": False,
         "release_date": release_date,
         "knowledge_cutoff": raw.get("knowledge_cutoff") or None,
-        "official_url": (raw.get("links") or {}).get("details") or f"https://openrouter.ai/{model_id}",
+        "official_url": official_url,
         "source_slug": "openrouter",
         "architecture": arch.get("instruct_type") or arch.get("modality") or None,
         "tokenizer": arch.get("tokenizer") or None,

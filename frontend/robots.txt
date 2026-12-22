@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /pages/admin.html
+Disallow: /pages/account.html
+Disallow: /pages/login.html
+Disallow: /pages/register.html
+
+Agentmap: https://modelscope.pages.dev/.well-known/ard.json
+Sitemap: https://modelscope.pages.dev/sitemap.xml

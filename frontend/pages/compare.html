@@ -3,33 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Model Comparison Matrix — ModelScope</title>
+  <title>Modelscope</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg?v=2">
+  <meta name="description" content="Compare 2 to 5 AI models side by side across detailed specs, pricing, separated SWE-bench splits, and interactive multi-chart visualizations.">
+  <link rel="canonical" href="https://modelscope.pages.dev/pages/compare.html">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
   <header id="site-header"></header>
-  <main class="container">
+  <main class="container" id="main-content">
     <div class="page-header">
       <div>
         <h1>Model Comparison Matrix</h1>
-        <p>Compare 2 to 5 AI models side by side across verified benchmarks, cloud token pricing, technical specifications, and licensing. Missing metrics display <strong>N/A</strong>.</p>
+        <p>Compare 2 to 5 AI models across separated SWE-bench splits, pricing, architecture, and licensing. Switch freely between Table and Graphical comparison.</p>
       </div>
       <div class="flex gap-2 flex-wrap">
-        <button class="btn btn-sm" id="btn-save-cmp">Save Comparison</button>
+        <div class="segmented" id="cmp-mode-toggle">
+          <button class="active" data-mode="both">Both</button>
+          <button data-mode="table">Table</button>
+          <button data-mode="charts">Charts</button>
+        </div>
+        <button class="btn btn-sm" id="btn-share-cmp">Copy Share Link</button>
+        <button class="btn btn-sm" id="btn-save-cmp">Save</button>
         <button class="btn btn-sm" id="btn-export-csv">Export CSV</button>
-        <button class="btn btn-primary btn-sm" id="btn-run-cmp">Refresh Comparison</button>
       </div>
     </div>
 
     <div class="card mb-6">
       <div class="flex-between flex-wrap mb-2">
         <div class="card-title">Select 2 to 5 Models</div>
-        <span class="text-xs text-muted" id="cmp-selected-label">0 selected</span>
+        <div class="flex gap-3 flex-wrap" style="align-items:center">
+          <label class="text-xs flex gap-2" style="cursor:pointer;align-items:center"><input type="checkbox" id="cmp-diff-only"> Highlight differences only</label>
+          <span class="text-xs text-muted" id="cmp-selected-label">0 / 5 selected</span>
+        </div>
       </div>
       <div class="flex gap-2 flex-wrap" style="align-items:center">
-        <select class="select" id="cmp-add-select" style="flex:1;min-width:260px">
+        <input class="input" id="cmp-filter-input" type="search" placeholder="Filter dropdown (e.g. gpt, claude, qwen)..." style="max-width:260px" aria-label="Filter model dropdown">
+        <select class="select" id="cmp-add-select" style="flex:1;min-width:220px" aria-label="Choose a model">
           <option value="">+ Choose a model to add...</option>
         </select>
         <button class="btn btn-primary btn-sm" id="cmp-add-btn">Add Model</button>
@@ -39,167 +51,212 @@
     </div>
 
     <div class="notice">
-      <span><strong>Cloud API vs Local Inference:</strong> Pricing charts reflect hosted Cloud API rates ($/1M tokens). Open-weight models can also be self-hosted locally — check the <a href="./efficiency.html" class="text-cyan">Efficiency &amp; VRAM Estimator</a>.</span>
+      <span><strong>Honest Comparison:</strong> Missing speeds, latencies, and unmeasured benchmarks remain <strong>N/A</strong>. We highlight individual row winners without computing misleading overall rankings across incompatible tests.</span>
     </div>
 
-    <div class="grid grid-2 mb-6">
-      <div class="chart-card">
+    <div id="cmp-charts-section" class="grid grid-2 mb-6">
+      <div class="chart-card" id="cc-price">
         <div class="card-title">API Token Pricing ($ / 1M tokens)</div>
-        <div class="card-sub">Hosted Input vs Output rates per million tokens</div>
-        <div class="chart-wrap"><canvas id="cmp-price-chart"></canvas></div>
+        <div class="card-sub">Switch between Grouped, Horizontal, Stacked, or Heatmap</div>
+        <div class="chart-wrap"><canvas></canvas></div>
         <div class="chart-footer"><span>Source: OpenRouter Public API</span><span>Units: USD / 1M tokens</span></div>
       </div>
-      <div class="chart-card">
-        <div class="card-title">Context Window Capacity</div>
-        <div class="card-sub">Maximum supported context length (thousands of tokens)</div>
-        <div class="chart-wrap"><canvas id="cmp-ctx-chart"></canvas></div>
-        <div class="chart-footer"><span>Source: OpenRouter / Hugging Face</span><span>Units: K tokens</span></div>
+      <div class="chart-card" id="cc-specs">
+        <div class="card-title">Context &amp; Spec Comparison</div>
+        <div class="card-sub">Context window (K tokens) and SWE-bench splits when available</div>
+        <div class="chart-wrap"><canvas></canvas></div>
+        <div class="chart-footer"><span>Source: OpenRouter / HF / SWE-bench</span><span>Units: K tokens / %</span></div>
       </div>
     </div>
 
     <div id="cmp-matrix-wrap">
-      <div class="card text-secondary">Select at least 2 models above to generate the full side-by-side matrix.</div>
+      <div class="card empty-state">Select at least 2 models above to generate the full side-by-side matrix.</div>
     </div>
   </main>
 
   <footer id="site-footer"></footer>
   <script src="../js/config.js"></script>
   <script src="../js/api.js"></script>
+  <script src="../js/charts.js"></script>
   <script>
     ModelScope.renderShell("compare");
-    const COLORS = ["#22d3ee", "#818cf8", "#10b981", "#f59e0b", "#f43f5e"];
+    const COLORS = ["#FF3A26", "#FFFFFF", "#10B981", "#FF8A7A", "#A3A3A3"];
     let allModels = [];
+    let activeCompareIds = [];
     let currentCmp = null;
-    let priceChart = null;
-    let ctxChart = null;
+    let priceChartCtrl = null;
+    let specsChartCtrl = null;
+
+    function populateDropdown(filterText = "") {
+      const sel = document.getElementById("cmp-add-select");
+      const norm = (s) => String(s || "").toLowerCase().replace(/[-_]/g, " ");
+      const tokens = norm(filterText).split(/\s+/).filter(Boolean);
+      const filtered = allModels.filter((m) => !tokens.length || tokens.every((t) => norm(`${m.name} ${m.id} ${m.developer_slug}`).includes(t)));
+      sel.innerHTML = `<option value="">+ Choose from ${filtered.length} models...</option>` +
+        filtered.map((m) => `<option value="${ModelScope.escapeHtml(m.id)}">${ModelScope.escapeHtml(m.name)} (${ModelScope.escapeHtml(m.developer_slug)})</option>`).join("");
+    }
+
+    function setupCharts() {
+      priceChartCtrl = ModelScopeCharts.createInteractiveChart({
+        mountId: "cc-price",
+        types: ["groupedBar", "horizontalBar", "stackedBar", "heatmap", "line"],
+        defaultType: "groupedBar",
+        filename: "modelscope-compare-pricing",
+        source: "OpenRouter API",
+        unit: "$/1M",
+        getData: () => {
+          const models = currentCmp?.models || [];
+          return {
+            labels: models.map((m) => m.name.slice(0, 24)),
+            datasets: [
+              { label: "Input $/1M", data: models.map((m) => m.input_price_per_1m ?? null), color: "#FF3A26" },
+              { label: "Output $/1M", data: models.map((m) => m.output_price_per_1m ?? null), color: "#FFFFFF" },
+              { label: "Blended 3:1", data: models.map((m) => m.blended_price_per_1m ?? null), color: "#10b981" },
+            ],
+          };
+        },
+      });
+      specsChartCtrl = ModelScopeCharts.createInteractiveChart({
+        mountId: "cc-specs",
+        types: ["bar", "horizontalBar", "radar", "heatmap"],
+        defaultType: "bar",
+        filename: "modelscope-compare-specs",
+        source: "OpenRouter / SWE-bench",
+        unit: "K",
+        getData: () => {
+          const models = currentCmp?.models || [];
+          return {
+            labels: models.map((m) => m.name.slice(0, 24)),
+            datasets: [{ label: "Context (K tokens)", data: models.map((m) => m.context_window ? Math.round(m.context_window / 1000) : null), colors: models.map((_, i) => COLORS[i % COLORS.length]) }],
+            radarLabels: ["Context (K/10)", "SWE Verified %", "SWE Lite %", "Max Out (K)"],
+            radarDatasets: models.map((m, i) => ({
+              label: m.name.slice(0, 18),
+              color: COLORS[i % COLORS.length],
+              data: [
+                m.context_window ? Number((m.context_window / 10000).toFixed(1)) : null,
+                m.best_swebench_verified ?? null,
+                m.benchmarks?.["swe-bench-lite"] ?? null,
+                m.max_output_tokens ? Number((m.max_output_tokens / 1000).toFixed(1)) : null,
+              ],
+            })),
+          };
+        },
+      });
+    }
 
     async function init() {
-      const res = await ModelScope.apiGet("/api/models?page_size=200&sort=newest");
-      allModels = res.items;
-      const sel = document.getElementById("cmp-add-select");
-      sel.innerHTML = `<option value="">+ Choose a model to add...</option>` +
-        allModels.map((m) => `<option value="${ModelScope.escapeHtml(m.id)}">${ModelScope.escapeHtml(m.name)} (${ModelScope.escapeHtml(m.developer_slug)})</option>`).join("");
-
+      const cat = await ModelScope.loadCatalogFallback();
+      allModels = (cat.models || []).sort((a, b) => String(b.release_date || "").localeCompare(String(a.release_date || "")));
+      populateDropdown("");
       const urlIds = new URLSearchParams(window.location.search).get("ids");
       if (urlIds) {
-        localStorage.setItem("modelscope_compare_ids", JSON.stringify(urlIds.split(",").filter(Boolean).slice(0, 5)));
-      } else if (ModelScope.getCompareList().length < 2 && allModels.length >= 3) {
-        localStorage.setItem("modelscope_compare_ids", JSON.stringify([allModels[0].id, allModels[2].id, allModels[4].id]));
+        activeCompareIds = urlIds.split(",").filter(Boolean).slice(0, 5);
+      } else if (ModelScope.getCompareList().length >= 2) {
+        activeCompareIds = ModelScope.getCompareList();
+      } else {
+        const clean = allModels.filter((m) => !/:(batch|tee)$/i.test(m.id));
+        activeCompareIds = clean.slice(0, 3).map((m) => m.id);
       }
       renderSlots();
+      setupCharts();
       await runComparison();
     }
 
     function renderSlots() {
-      const ids = ModelScope.getCompareList();
+      const ids = activeCompareIds;
       document.getElementById("cmp-selected-label").textContent = `${ids.length} / 5 selected`;
+      window.history.replaceState({}, "", ids.length ? `${window.location.pathname}?ids=${encodeURIComponent(ids.join(","))}` : window.location.pathname);
       document.getElementById("cmp-slots").innerHTML = ids.map((id, i) => `
-        <span class="badge" style="padding:6px 12px;border-color:${COLORS[i % COLORS.length]}">
+        <span class="badge" style="padding:6px 11px;border-color:${COLORS[i % COLORS.length]}">
           <span class="dot" style="background:${COLORS[i % COLORS.length]}"></span>
           <span>${ModelScope.escapeHtml(id)}</span>
-          <button type="button" data-rm="${ModelScope.escapeHtml(id)}" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:700;margin-left:4px">×</button>
+          <button type="button" data-rm="${ModelScope.escapeHtml(id)}" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:700;margin-left:3px" aria-label="Remove ${ModelScope.escapeHtml(id)}">×</button>
         </span>`).join("");
-      document.querySelectorAll("[data-rm]").forEach((b) => {
-        b.addEventListener("click", () => { ModelScope.toggleCompare(b.dataset.rm); renderSlots(); runComparison(); });
-      });
+      document.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => {
+        activeCompareIds = activeCompareIds.filter((x) => x !== b.dataset.rm);
+        localStorage.setItem("modelscope_compare_ids", JSON.stringify(activeCompareIds));
+        renderSlots(); runComparison();
+      }));
     }
 
-    async function runComparison() {
-      const ids = ModelScope.getCompareList();
-      if (ids.length < 2) {
-        document.getElementById("cmp-matrix-wrap").innerHTML = `<div class="card text-secondary">Select at least 2 models to compare side by side.</div>`;
+    function renderMatrix() {
+      if (!currentCmp || (currentCmp.models || []).length < 2) {
+        document.getElementById("cmp-matrix-wrap").innerHTML = `<div class="card empty-state">Select at least 2 models to compare side by side.</div>`;
         return;
       }
-      const data = await ModelScope.apiGet(`/api/compare?ids=${encodeURIComponent(ids.join(","))}`);
-      currentCmp = data;
-      const models = data.models || [];
-
-      if (window.Chart) {
-        if (priceChart) priceChart.destroy();
-        priceChart = new Chart(document.getElementById("cmp-price-chart"), {
-          type: "bar",
-          data: {
-            labels: models.map((m) => m.name.slice(0, 20)),
-            datasets: [
-              { label: "Input $/1M", data: models.map((m) => m.input_price_per_1m ?? 0), backgroundColor: "#22d3ee", borderRadius: 4 },
-              { label: "Output $/1M", data: models.map((m) => m.output_price_per_1m ?? 0), backgroundColor: "#818cf8", borderRadius: 4 },
-            ],
-          },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#94a3b8" } } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
-        });
-        if (ctxChart) ctxChart.destroy();
-        ctxChart = new Chart(document.getElementById("cmp-ctx-chart"), {
-          type: "bar",
-          data: {
-            labels: models.map((m) => m.name.slice(0, 20)),
-            datasets: [{ label: "Context (K tokens)", data: models.map((m) => Math.round((m.context_window || 0) / 1000)), backgroundColor: models.map((_, i) => COLORS[i % COLORS.length]), borderRadius: 4 }],
-          },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } },
-        });
-      }
-
-      const sections = data.sections && data.sections.length ? data.sections : [
-        {
-          title: "Overview Specifications & Pricing",
-          rows: [
-            { label: "Type", provenance: "Registry", values: models.map((m) => m.model_type), best_index: null },
-            { label: "Context Window", provenance: "OpenRouter", values: models.map((m) => ModelScope.formatContext(m.context_window)), best_index: null },
-            { label: "Input $/1M", provenance: "OpenRouter", values: models.map((m) => ModelScope.formatPrice(m.input_price_per_1m)), best_index: null },
-            { label: "Output $/1M", provenance: "OpenRouter", values: models.map((m) => ModelScope.formatPrice(m.output_price_per_1m)), best_index: null },
-            { label: "SWE-bench Verified", provenance: "Public", values: models.map((m) => m.best_swebench_verified != null ? m.best_swebench_verified + "%" : null), best_index: null },
-          ],
-        },
-      ];
-
-      document.getElementById("cmp-matrix-wrap").innerHTML = `<div class="table-wrap"><table>
+      const models = currentCmp.models;
+      const diffOnly = document.getElementById("cmp-diff-only").checked;
+      const sections = currentCmp.sections || [];
+      document.getElementById("cmp-matrix-wrap").innerHTML = `<div class="table-wrap fade-in"><table class="compare-table">
         <thead><tr>
           <th>Metric</th><th>Provenance</th>
-          ${models.map((m, i) => `<th><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span> ${ModelScope.escapeHtml(m.name)}</th>`).join("")}
+          ${models.map((m, i) => `<th><a href="./model-detail.html?id=${encodeURIComponent(m.id)}"><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span> ${ModelScope.escapeHtml(m.name)}</a></th>`).join("")}
         </tr></thead>
         <tbody>
-          ${sections.map((sec) => `
-            <tr><td colspan="${models.length + 2}" style="background:var(--bg-subtle);font-weight:700;font-size:0.78rem;text-transform:uppercase;color:var(--accent-cyan)">${ModelScope.escapeHtml(sec.title)}</td></tr>
-            ${sec.rows.map((row) => `
-              <tr>
-                <td style="font-weight:600">${ModelScope.escapeHtml(row.label)}</td>
-                <td><span class="badge">${ModelScope.escapeHtml(row.provenance)}</span></td>
-                ${row.values.map((v, idx) => `<td class="tabular ${row.best_index === idx ? "cell-best" : ""}">${v === null || v === undefined || v === "" ? `<span class="badge-na">N/A</span>` : ModelScope.escapeHtml(v)}</td>`).join("")}
-              </tr>`).join("")}`).join("")}
+          ${sections.map((sec) => {
+            const rows = diffOnly ? sec.rows.filter((r) => new Set(r.values.map((v) => String(v ?? "N/A"))).size > 1) : sec.rows;
+            if (!rows.length) return "";
+            return `<tr class="sec-row"><td colspan="${models.length + 2}">${ModelScope.escapeHtml(sec.title)}</td></tr>
+              ${rows.map((row) => {
+                const isDiff = new Set(row.values.map((v) => String(v ?? "N/A"))).size > 1;
+                return `<tr class="${isDiff ? "row-diff" : ""}">
+                  <td style="font-weight:600;white-space:nowrap" title="Source: ${ModelScope.escapeHtml(row.provenance)}">${ModelScope.escapeHtml(row.label)}</td>
+                  <td><span class="badge">${ModelScope.escapeHtml(row.provenance)}</span></td>
+                  ${row.values.map((v, idx) => `<td class="tabular ${row.best_index === idx ? "cell-best" : ""}" title="${row.best_index === idx ? "Best value among compared models" : ""}">${v === null || v === undefined || v === "" ? `<span class="badge-na">N/A</span>` : ModelScope.escapeHtml(v)}</td>`).join("")}
+                </tr>`;
+              }).join("")}`;
+          }).join("")}
         </tbody></table></div>`;
     }
 
+    async function runComparison() {
+      const ids = activeCompareIds;
+      if (ids.length < 2) { currentCmp = null; renderMatrix(); priceChartCtrl?.refresh(); specsChartCtrl?.refresh(); return; }
+      currentCmp = await ModelScope.apiGet(`/api/compare?ids=${encodeURIComponent(ids.join(","))}`);
+      priceChartCtrl?.refresh();
+      specsChartCtrl?.refresh();
+      renderMatrix();
+    }
+
+    document.querySelectorAll("#cmp-mode-toggle button").forEach((btn) => btn.addEventListener("click", () => {
+      document.querySelectorAll("#cmp-mode-toggle button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const mode = btn.dataset.mode;
+      document.getElementById("cmp-charts-section").style.display = mode === "table" ? "none" : "grid";
+      document.getElementById("cmp-matrix-wrap").style.display = mode === "charts" ? "none" : "block";
+    }));
+    document.getElementById("cmp-filter-input").addEventListener("input", (e) => populateDropdown(e.target.value));
+    document.getElementById("cmp-diff-only").addEventListener("change", renderMatrix);
     document.getElementById("cmp-add-btn").addEventListener("click", () => {
       const id = document.getElementById("cmp-add-select").value;
       if (!id) return;
-      if (!ModelScope.getCompareList().includes(id)) ModelScope.toggleCompare(id);
-      renderSlots();
-      runComparison();
+      if (!activeCompareIds.includes(id)) {
+        if (activeCompareIds.length >= 5) return ModelScope.showToast("Compare supports up to 5 models at a time.");
+        activeCompareIds.push(id);
+        localStorage.setItem("modelscope_compare_ids", JSON.stringify(activeCompareIds));
+      }
+      renderSlots(); runComparison();
     });
-    document.getElementById("cmp-clear-btn").addEventListener("click", () => { ModelScope.clearCompare(); renderSlots(); runComparison(); });
-    document.getElementById("btn-run-cmp").addEventListener("click", runComparison);
-
+    document.getElementById("cmp-clear-btn").addEventListener("click", () => { activeCompareIds = []; ModelScope.clearCompare(); renderSlots(); runComparison(); });
+    document.getElementById("btn-share-cmp").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(window.location.href); ModelScope.showToast("Shareable comparison URL copied!"); }
+      catch { ModelScope.showToast(window.location.href); }
+    });
     document.getElementById("btn-export-csv").addEventListener("click", () => {
       if (!currentCmp) return;
-      const headers = ["Model ID", "Name", "Developer", "Type", "Context", "Input $/1M", "Output $/1M", "License"];
-      const rows = currentCmp.models.map((m) => [m.id, m.name, m.developer_slug, m.model_type, m.context_window ?? "N/A", m.input_price_per_1m ?? "N/A", m.output_price_per_1m ?? "N/A", m.license_name]);
-      const csv = [headers, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      a.download = "modelscope-comparison.csv";
-      a.click();
+      ModelScope.exportCsv(
+        "modelscope-comparison.csv",
+        ["Model ID", "Name", "Developer", "Type", "Architecture", "Params (B)", "Context", "Input $/1M", "Output $/1M", "Blended 3:1", "License", "SWE-bench Verified"],
+        currentCmp.models.map((m) => [m.id, m.name, m.developer_slug, m.model_type, m.architecture ?? "N/A", m.total_params_b ?? "N/A", m.context_window ?? "N/A", m.input_price_per_1m ?? "N/A", m.output_price_per_1m ?? "N/A", m.blended_price_per_1m ?? "N/A", m.license_name ?? "N/A", m.best_swebench_verified ?? "N/A"])
+      );
     });
-
     document.getElementById("btn-save-cmp").addEventListener("click", async () => {
-      const user = ModelScope.getUser();
-      if (!user) { ModelScope.showToast("Please sign in to save comparisons.", true); return; }
+      if (!ModelScope.getUser()) return ModelScope.showToast("Please sign in to save comparisons.", true);
       const title = prompt("Comparison title:", "My Model Comparison");
       if (!title) return;
-      try {
-        await ModelScope.apiPost("/api/user/comparisons", { title, model_ids: ModelScope.getCompareList() });
-        ModelScope.showToast("Comparison saved to your workspace!");
-      } catch (e) { ModelScope.showToast(e.message, true); }
+      try { await ModelScope.apiPost("/api/user/comparisons", { title, model_ids: activeCompareIds }); ModelScope.showToast("Comparison saved!"); }
+      catch (e) { ModelScope.showToast(e.message, true); }
     });
-
     window.addEventListener("load", () => init().catch((e) => ModelScope.showToast(e.message, true)));
   </script>
 </body>
