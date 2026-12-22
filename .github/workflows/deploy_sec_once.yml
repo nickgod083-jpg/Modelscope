@@ -1,0 +1,38 @@
+name: Apply Security Hardening (One-Shot)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  harden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update hardened frontend & backend files only
+        run: |
+          set -e
+          python3 -c "
+          import shutil, zipfile, pathlib
+          with zipfile.ZipFile('ModelScope.zip') as zf:
+              zf.extractall('_sec_tmp')
+          src = pathlib.Path('_sec_tmp/ModelScope')
+          for rel in [
+              'frontend/_headers',
+              'frontend/.well-known/security.txt',
+              'frontend/js/api.js',
+              'frontend/pages/benchmarks.html',
+              'backend/standalone_server.py',
+              'backend/services/sqlite_store.py',
+          ]:
+              dst = pathlib.Path(rel)
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src / rel, dst)
+          shutil.rmtree('_sec_tmp')
+          "
+          rm -f ModelScope.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/_headers frontend/.well-known/security.txt frontend/js/api.js frontend/pages/benchmarks.html backend/standalone_server.py backend/services/sqlite_store.py
+          git rm -f ModelScope.zip
+          git commit -m "security: add CSP/HSTS/COOP headers, security.txt, safeExternalUrl, and server hardening"
+          git push
