@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import threading
+import time
+from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -27,25 +30,52 @@ mimetypes.add_type("application/json", ".json")
 mimetypes.add_type("text/markdown; charset=utf-8", ".md")
 
 
+MAX_BODY_BYTES = 64 * 1024  # 64 KB hard limit for JSON POST payloads
+AUTH_RATE_LIMIT = 15  # max attempts per IP per window
+AUTH_RATE_WINDOW = 60  # seconds
+
+
 def make_handler(store: SQLiteStore, frontend_dir: Path):
+    frontend_root = frontend_dir.resolve()
+    rate_lock = threading.Lock()
+    auth_hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def _is_rate_limited(client_ip: str) -> bool:
+        now = time.monotonic()
+        with rate_lock:
+            dq = auth_hits[client_ip]
+            while dq and (now - dq[0]) > AUTH_RATE_WINDOW:
+                dq.popleft()
+            if len(dq) >= AUTH_RATE_LIMIT:
+                return True
+            dq.append(now)
+            return False
+
     class ModelScopeHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args) -> None:
             pass  # clean quiet logs
 
-        def _send_json(self, data: Any, status: int = 200) -> None:
+        def _common_security_headers(self, no_store: bool = False) -> None:
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "SAMEORIGIN")
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+            self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+            if no_store:
+                self.send_header("Cache-Control", "no-store")
+
+        def _send_json(self, data: Any, status: int = 200, no_store: bool = False) -> None:
             body = json.dumps(data, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, PATCH, OPTIONS")
-            self.send_header("X-Content-Type-Options", "nosniff")
+            self._common_security_headers(no_store=no_store)
             self.end_headers()
             self.wfile.write(body)
 
         def _read_json(self) -> dict[str, Any]:
             length = int(self.headers.get("Content-Length") or "0")
+            if length > MAX_BODY_BYTES:
+                raise ValueError("Request body too large.")
             if length <= 0:
                 return {}
             return json.loads(self.rfile.read(length).decode("utf-8"))
@@ -58,9 +88,7 @@ def make_handler(store: SQLiteStore, frontend_dir: Path):
 
         def do_OPTIONS(self) -> None:
             self.send_response(204)
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, PATCH, OPTIONS")
+            self._common_security_headers(no_store=True)
             self.end_headers()
 
         def do_GET(self) -> None:
@@ -171,11 +199,16 @@ def make_handler(store: SQLiteStore, frontend_dir: Path):
                         return self._send_json({"detail": "Administrator role required."}, 403)
                     return self._send_json(store.get_admin_overview())
 
-                # Serve static frontend files safely (prevent path traversal)
+                # Serve static frontend files safely (strict relative_to + dotfile guard)
                 rel = "index.html" if path in ("", "/") else path.lstrip("/")
-                target = (frontend_dir / rel).resolve()
-                if not str(target).startswith(str(frontend_dir.resolve())):
-                    return self._send_json({"detail": "Forbidden"}, 403)
+                rel_parts = Path(rel).parts
+                if any(part.startswith(".") and part != ".well-known" for part in rel_parts):
+                    return self._send_json({"detail": "Forbidden"}, 403, no_store=True)
+                target = (frontend_root / rel).resolve()
+                try:
+                    target.relative_to(frontend_root)
+                except ValueError:
+                    return self._send_json({"detail": "Forbidden"}, 403, no_store=True)
                 if target.is_dir():
                     target = target / "index.html"
                 if not target.exists():
@@ -183,6 +216,8 @@ def make_handler(store: SQLiteStore, frontend_dir: Path):
                 ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
                 if target.name in ("llms.txt", "llms-full.txt"):
                     ctype = "text/markdown; charset=utf-8"
+                elif target.name == "security.txt":
+                    ctype = "text/plain; charset=utf-8"
                 elif target.suffix == ".json":
                     ctype = "application/json; charset=utf-8"
                 elif target.suffix == ".xml":
@@ -191,58 +226,62 @@ def make_handler(store: SQLiteStore, frontend_dir: Path):
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(content)))
-                self.send_header("X-Content-Type-Options", "nosniff")
+                self._common_security_headers(no_store=False)
                 self.end_headers()
                 self.wfile.write(content)
             except ValueError as exc:
-                return self._send_json({"detail": str(exc)}, 400)
-            except Exception as exc:
-                return self._send_json({"detail": f"Internal error: {exc}"}, 500)
+                return self._send_json({"detail": str(exc)}, 400, no_store=True)
+            except Exception:
+                return self._send_json({"detail": "Internal server error."}, 500, no_store=True)
 
         def do_POST(self) -> None:
             path = unquote(urlparse(self.path).path)
             try:
+                if path in ("/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password"):
+                    client_ip = self.client_address[0] if self.client_address else "unknown"
+                    if _is_rate_limited(client_ip):
+                        return self._send_json({"detail": "Too many attempts. Please wait a minute and try again."}, 429, no_store=True)
                 body = self._read_json()
                 if path == "/api/auth/register":
                     res = store.register_user(body.get("email", ""), body.get("password", ""), body.get("display_name", ""))
-                    return self._send_json(res, 201)
+                    return self._send_json(res, 201, no_store=True)
                 if path == "/api/auth/login":
                     try:
-                        return self._send_json(store.login_user(body.get("email", ""), body.get("password", "")))
+                        return self._send_json(store.login_user(body.get("email", ""), body.get("password", "")), no_store=True)
                     except ValueError as exc:
-                        return self._send_json({"detail": str(exc)}, 401)
+                        return self._send_json({"detail": str(exc)}, 401, no_store=True)
                 if path == "/api/auth/forgot-password":
-                    return self._send_json(store.request_password_reset(body.get("email", "")))
+                    return self._send_json(store.request_password_reset(body.get("email", "")), no_store=True)
                 if path == "/api/auth/reset-password":
-                    return self._send_json(store.reset_password(body.get("token", ""), body.get("new_password", "")))
+                    return self._send_json(store.reset_password(body.get("token", ""), body.get("new_password", "")), no_store=True)
 
                 user = self._auth_user()
                 if not user:
-                    return self._send_json({"detail": "Authentication required."}, 401)
+                    return self._send_json({"detail": "Authentication required."}, 401, no_store=True)
 
                 if path == "/api/user/saved-models":
-                    return self._send_json(store.save_model_for_user(user["sub"], body.get("model_id", ""), bool(body.get("is_favourite"))), 201)
+                    return self._send_json(store.save_model_for_user(user["sub"], body.get("model_id", ""), bool(body.get("is_favourite"))), 201, no_store=True)
                 if path == "/api/user/comparisons":
-                    return self._send_json(store.save_comparison_for_user(user["sub"], body.get("title", ""), body.get("model_ids", [])), 201)
+                    return self._send_json(store.save_comparison_for_user(user["sub"], body.get("title", ""), body.get("model_ids", [])), 201, no_store=True)
                 if path == "/api/user/watchlist":
-                    return self._send_json(store.toggle_watchlist(user["sub"], body.get("model_id", ""), bool(body.get("add", True))))
+                    return self._send_json(store.toggle_watchlist(user["sub"], body.get("model_id", ""), bool(body.get("add", True))), no_store=True)
                 if path == "/api/user/notifications/read":
                     store.mark_notifications_read(user["sub"])
-                    return self._send_json({"ok": True})
+                    return self._send_json({"ok": True}, no_store=True)
 
                 if path.startswith("/api/admin/"):
                     if user.get("role") != "admin":
-                        return self._send_json({"detail": "Administrator role required."}, 403)
+                        return self._send_json({"detail": "Administrator role required."}, 403, no_store=True)
                     if path == "/api/admin/trigger":
-                        return self._send_json(run_job(body.get("job_name", "data_quality_check"), store=store, allow_live_fetch=bool(body.get("allow_live_fetch", False))))
+                        return self._send_json(run_job(body.get("job_name", "data_quality_check"), store=store, allow_live_fetch=bool(body.get("allow_live_fetch", False))), no_store=True)
                     if path == "/api/admin/review":
-                        return self._send_json(store.set_model_review_status(body.get("model_id", ""), body.get("status", "approved")))
+                        return self._send_json(store.set_model_review_status(body.get("model_id", ""), body.get("status", "approved")), no_store=True)
 
-                return self._send_json({"detail": "Endpoint not found."}, 404)
+                return self._send_json({"detail": "Endpoint not found."}, 404, no_store=True)
             except ValueError as exc:
-                return self._send_json({"detail": str(exc)}, 400)
-            except Exception as exc:
-                return self._send_json({"detail": str(exc)}, 500)
+                return self._send_json({"detail": str(exc)}, 400, no_store=True)
+            except Exception:
+                return self._send_json({"detail": "Internal server error."}, 500, no_store=True)
 
         def do_DELETE(self) -> None:
             path = unquote(urlparse(self.path).path)

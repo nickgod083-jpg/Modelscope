@@ -162,7 +162,7 @@
           <td><span class="badge ${r.provenance === "independent" ? "badge-cyan" : "badge-amber"}">${ModelScope.escapeHtml(r.provenance)}</span></td>
           <td class="text-xs text-secondary tabular">${ModelScope.escapeHtml(r.evaluation_date || "N/A")}</td>
           <td class="text-xs text-muted">${ModelScope.escapeHtml(r.agent_harness || "—")}</td>
-          <td>${r.source_url ? `<a href="${ModelScope.escapeHtml(r.source_url)}" target="_blank" rel="noopener noreferrer" class="text-cyan text-xs">Link ↗</a>` : "—"}</td>
+          <td>${ModelScope.safeExternalUrl(r.source_url) ? `<a href="${ModelScope.escapeHtml(ModelScope.safeExternalUrl(r.source_url))}" target="_blank" rel="noopener noreferrer" class="text-cyan text-xs">Link ↗</a>` : "—"}</td>
         </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No benchmark results match the selected filters.</td></tr>`;
       chartCtrl?.refresh();
     }

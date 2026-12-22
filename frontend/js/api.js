@@ -120,13 +120,22 @@
       .replace(/'/g, "&#39;");
   }
 
+  function safeExternalUrl(rawUrl) {
+    if (!rawUrl) return null;
+    try {
+      const parsed = new URL(String(rawUrl).trim());
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+    } catch { /* invalid URL */ }
+    return null;
+  }
+
   /* Fix broken relative OpenRouter API paths like /api/v1/models/.../endpoints */
   function resolveOfficialUrl(model) {
     if (!model) return null;
-    const raw = String(model.official_url || "").trim();
-    if (raw.startsWith("https://") || raw.startsWith("http://")) return raw;
+    const safe = safeExternalUrl(model.official_url);
+    if (safe) return safe;
     if (model.source_slug === "openrouter" && model.id) {
-      return `https://openrouter.ai/${model.id}`;
+      return safeExternalUrl(`https://openrouter.ai/${model.id}`);
     }
     if (model.hugging_face_id) {
       return formatHfUrl(model.hugging_face_id);
@@ -137,7 +146,7 @@
   function formatHfUrl(hfId) {
     if (!hfId) return null;
     const clean = String(hfId).split("/").map((seg) => encodeURIComponent(seg)).join("/");
-    return `https://huggingface.co/${clean}`;
+    return safeExternalUrl(`https://huggingface.co/${clean}`);
   }
 
   function getChartColors() {
@@ -1498,6 +1507,7 @@
     drawSimpleBarFallback,
     skeletonTableRows,
     resolveOfficialUrl,
+    safeExternalUrl,
     formatHfUrl,
     getChartColors,
     exportCsv,
