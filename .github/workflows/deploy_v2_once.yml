@@ -19,13 +19,15 @@ jobs:
           for item in src.rglob('*'):
               if item.is_file():
                   rel = item.relative_to(src)
+                  if rel.as_posix().startswith('.github/workflows/'):
+                      continue
                   dst = pathlib.Path(rel)
                   dst.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copy2(item, dst)
-          shutil.rmtree('_v2_tmp')
           "
-          rm -f ModelScope.zip .github/workflows/deploy_v2_once.yml
-          # Re-export latest catalog from live OpenRouter/SWE-bench? No, keep clean first and run discover_models next!
+          echo "=== WORKFLOW DIFF ==="
+          diff -u .github/workflows/discover_models.yml _v2_tmp/ModelScope/.github/workflows/discover_models.yml || true
+          rm -rf _v2_tmp ModelScope.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
