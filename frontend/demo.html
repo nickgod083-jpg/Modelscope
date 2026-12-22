@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modelscope — Live Demo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=2">
+  <meta name="description" content="4.5-second live demo of the Modelscope 3D orbital AI model intelligence stage — tracking 500+ proprietary and open-weight AI models with verified SWE-bench benchmarks and OpenRouter pricing.">
+  <meta property="og:title" content="Modelscope — 3D AI Model Intelligence Demo">
+  <meta property="og:description" content="Interactive 3D orbital stage for discovering, comparing, and analyzing 500+ proprietary and open-weight AI models. Free forever (₹0).">
+  <meta property="og:type" content="video.other">
+  <meta property="og:url" content="https://modelscope.pages.dev/demo.html">
+  <meta property="og:image" content="https://modelscope.pages.dev/assets/modelscope-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:video" content="https://modelscope.pages.dev/assets/modelscope-demo.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1280">
+  <meta property="og:video:height" content="700">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Modelscope — 3D AI Model Intelligence Demo">
+  <meta name="twitter:description" content="Live 4.5s preview of the Modelscope interactive 3D orbital stage.">
+  <meta name="twitter:image" content="https://modelscope.pages.dev/assets/modelscope-preview.jpg">
+  <link rel="canonical" href="https://modelscope.pages.dev/demo.html">
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --border: #1e1e1e;
+      --signal: #ff3a26;
+      --text: #f5f5f5;
+      --muted: #8a8a8a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 28px; height: 28px; display: block; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--signal);
+      box-shadow: 0 0 10px rgba(255, 58, 38, 0.85);
+    }
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 58, 38, 0.08);
+    }
+    video {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #000000;
+      aspect-ratio: 1280 / 700;
+    }
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .meta-title h1 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .meta-title p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #111111;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover {
+      border-color: #3a3a3a;
+      background: #171717;
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: var(--signal);
+      border-color: var(--signal);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: #ff4f3d;
+      border-color: #ff4f3d;
+    }
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .fact {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .fact-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .fact-value {
+      font-size: 0.96rem;
+      font-weight: 600;
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 18px 14px 32px; }
+      .meta-bar { padding: 14px; }
+      .actions { width: 100%; }
+      .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./index.html">
+        <img src="./assets/logo.svg?v=2" alt="Modelscope logo">
+        <span>Modelscope</span>
+      </a>
+      <span class="kicker"><span class="dot"></span> 4.5s Live Demo // 3D Orbital Stage</span>
+    </header>
+
+    <section class="player-card" aria-label="Modelscope live demo video">
+      <video src="./assets/modelscope-demo.mp4"
+             poster="./assets/modelscope-preview.jpg"
+             autoplay
+             loop
+             muted
+             playsinline
+             controls
+             preload="auto">
+        Your browser does not support HTML5 video.
+        <a href="./assets/modelscope-demo.mp4">Download modelscope-demo.mp4</a>.
+      </video>
+      <div class="meta-bar">
+        <div class="meta-title">
+          <h1>Modelscope — AI Model Intelligence Platform</h1>
+          <p>Real-time looping preview of the dual counter-rotating 3D model showcase (1280×700, 24 fps, H.264).</p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="./index.html">Explore Live Site →</a>
+          <a class="btn" href="./pages/dashboard.html">Dashboard</a>
+          <a class="btn" href="./assets/modelscope-demo.mp4" download="modelscope-demo.mp4">Download MP4</a>
+          <a class="btn" href="https://github.com/nickgod083-jpg/Modelscope" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="facts" aria-label="Platform highlights">
+      <div class="fact">
+        <div class="fact-label">01 // Coverage</div>
+        <div class="fact-value">500+ Real AI Models</div>
+      </div>
+      <div class="fact">
+        <div class="fact-label">02 // Benchmarks</div>
+        <div class="fact-value">5 Separated SWE-bench Splits</div>
+      </div>
+      <div class="fact">
+        <div class="fact-label">03 // Tools</div>
+        <div class="fact-value">Finder, Compare &amp; VRAM Calc</div>
+      </div>
+      <div class="fact">
+        <div class="fact-label">04 // Operating Cost</div>
+        <div class="fact-value">₹0 Free (Cloudflare + Supabase)</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
