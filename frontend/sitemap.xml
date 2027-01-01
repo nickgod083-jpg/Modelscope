@@ -8,6 +8,7 @@
   <url><loc>https://modelscope.pages.dev/pages/benchmarks.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/pricing.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/efficiency.html</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=river%2Friver-1-base</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=moonshotai%2Fkimi-k3.2-flash</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=tencent%2Fhy4.1-flash</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=anthropic%2Fclaude-opus-5.6</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
@@ -356,6 +357,7 @@
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=qwen%2Fqwen3-30b-a3b</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=qwen%2Fqwen3-32b</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=hf%2Fqwen%2Fqwen3-0.6b</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=hf%2Fqwen%2Fqwen3-1.7b</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=hf%2Fqwen%2Fqwen3-4b</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=hf%2Fqwen%2Fqwen3-8b</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://modelscope.pages.dev/pages/model-detail.html?id=openai%2Fgpt-4.1</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
